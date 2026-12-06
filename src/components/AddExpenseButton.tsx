@@ -496,9 +496,9 @@ export function AddExpenseButton({
                 value={category}
                 onChange={(event) => setCategory(event.target.value)}
               >
-                {CATEGORIES.map((code: string) => (
+                                {CATEGORIES.map((code) => (
                   <option key={code} value={code}>
-                    {CATEGORY_META[code].label}
+                    {CATEGORY_META[code as keyof typeof CATEGORY_META].label}
                   </option>
                 ))}
               </select>
