@@ -96,7 +96,7 @@ Vantage keeps the shared ledger, nets out who owes whom, and routes each remaini
 **Requirements:** Node.js 22+ and npm 9+.
 
 ```bash
-cd ~/Projects/Vantage-
+cd ~/Projects/Vantage-Brunei
 npm install
 npm run dev
 ```
@@ -517,7 +517,7 @@ The full app was also exercised in a real browser (mobile 390px and desktop 1280
 ## Project layout
 
 ```
-Vantage-/
+Vantage-Brunei/
 ├── db/
 │   └── schema.sql              # SQLite schema (no wallet/funds tables)
 ├── src/
