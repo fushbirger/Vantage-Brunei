@@ -205,11 +205,14 @@ export function CreateRecurringBillButton({
                 value={category}
                 onChange={(event) => setCategory(event.target.value)}
               >
-                {CATEGORIES.map((code: string) => (
-                  <option key={code} value={code}>
-                    {CATEGORY_META[code].label}
-                  </option>
-                ))}
+                           {CATEGORIES.map((code) => (
+               <option key={code} value={code}>
+                 {CATEGORY_META[code as keyof typeof CATEGORY_META].label}
+               </option>
+             ))}
+                
+                
+
               </select>
             </div>
           </div>
