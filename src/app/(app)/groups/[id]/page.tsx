@@ -1001,9 +1001,6 @@ export default async function GroupPage({
                 </div>
                 {ledger.invited.length > 0 && (
                   <div className="mt-3 border-t border-line/80 pt-3">
-            
-                {ledger.invited.length > 0 && (
-                  <div className="mt-3 border-t border-line/80 pt-3">
                     <p className="stat-label">Invited · not joined yet</p>
                     <div className="mt-1 divide-soft">
                       {ledger.invited.map((member) => (
@@ -1045,6 +1042,7 @@ export default async function GroupPage({
                   isOwner={isOwner}
                 />
               </div>
+            </div>
             </details>
         </div>
       </div>
