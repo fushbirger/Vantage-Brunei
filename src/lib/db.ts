@@ -33,47 +33,84 @@ function addColumn(
  * step is a no-op there. `user_version` makes the backfill run only once.
  */
 function migrate(database: Database.Database): void {
-  const row = database.prepare("PRAGMA user_version").get() as {
+  let row = database.prepare("PRAGMA user_version").get() as {
     user_version: number;
   };
-  if (row.user_version >= 1) return;
 
-  addColumn(database, "groups", "require_confirmation", "INTEGER NOT NULL DEFAULT 1");
-  addColumn(database, "group_members", "status", "TEXT NOT NULL DEFAULT 'active'");
-  addColumn(database, "group_members", "invited_by", "TEXT");
-  addColumn(database, "expenses", "created_by", "TEXT");
-  addColumn(database, "expenses", "status", "TEXT NOT NULL DEFAULT 'confirmed'");
-  addColumn(database, "expenses", "resolved_at", "INTEGER");
+  // Migration 1: existing group and expense features.
+  if (row.user_version < 1) {
+    addColumn(database, "groups", "require_confirmation", "INTEGER NOT NULL DEFAULT 1");
+    addColumn(database, "group_members", "status", "TEXT NOT NULL DEFAULT 'active'");
+    addColumn(database, "group_members", "invited_by", "TEXT");
+    addColumn(database, "expenses", "created_by", "TEXT");
+    addColumn(database, "expenses", "status", "TEXT NOT NULL DEFAULT 'confirmed'");
+    addColumn(database, "expenses", "resolved_at", "INTEGER");
 
-  // Existing expenses were entered by their payer and are already on the ledger.
-  database.exec("UPDATE expenses SET created_by = paid_by WHERE created_by IS NULL");
+    database.exec(
+      "UPDATE expenses SET created_by = paid_by WHERE created_by IS NULL",
+    );
 
-  // People who already share a group are treated as connected, so nothing that
-  // worked before stops working after the upgrade.
-  const now = Date.now();
-  const pairs = database
-    .prepare(
-      `SELECT DISTINCT MIN(a.user_id, b.user_id) AS x, MAX(a.user_id, b.user_id) AS y
-       FROM group_members a JOIN group_members b
-         ON a.group_id = b.group_id AND a.user_id <> b.user_id`,
-    )
-    .all() as Array<{ x: string; y: string }>;
-  const insert = database.prepare(
-    `INSERT INTO connections (id, requester_id, addressee_id, status, created_at, responded_at)
-     VALUES (?, ?, ?, 'accepted', ?, ?)`,
-  );
-  const exists = database.prepare(
-    `SELECT 1 FROM connections
-     WHERE (requester_id = ? AND addressee_id = ?) OR (requester_id = ? AND addressee_id = ?)`,
-  );
-  for (const { x, y } of pairs) {
-    if (!exists.get(x, y, y, x)) {
-      insert.run(`con_${crypto.randomUUID()}`, x, y, now, now);
+    const now = Date.now();
+    const pairs = database
+      .prepare(
+        `SELECT DISTINCT MIN(a.user_id, b.user_id) AS x, MAX(a.user_id, b.user_id) AS y
+         FROM group_members a JOIN group_members b
+           ON a.group_id = b.group_id AND a.user_id <> b.user_id`,
+      )
+      .all() as Array<{ x: string; y: string }>;
+
+    const insert = database.prepare(
+      `INSERT INTO connections (id, requester_id, addressee_id, status, created_at, responded_at)
+       VALUES (?, ?, ?, 'accepted', ?, ?)`,
+    );
+
+    const exists = database.prepare(
+      `SELECT 1 FROM connections
+       WHERE (requester_id = ? AND addressee_id = ?) OR (requester_id = ? AND addressee_id = ?)`,
+    );
+
+    for (const { x, y } of pairs) {
+      if (!exists.get(x, y, y, x)) {
+        insert.run(`con_${crypto.randomUUID()}`, x, y, now, now);
+      }
     }
-  }
-  database.pragma("user_version = 1");
-}
 
+    database.pragma("user_version = 1");
+  }
+
+  // Migration 2: real account authentication.
+  row = database.prepare("PRAGMA user_version").get() as {
+    user_version: number;
+  };
+
+  if (row.user_version < 2) {
+    addColumn(database, "users", "email", "TEXT");
+    addColumn(database, "users", "password_hash", "TEXT");
+    addColumn(database, "users", "terms_accepted_at", "INTEGER");
+
+    database.exec(`
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email
+      ON users(email)
+      WHERE email IS NOT NULL;
+
+      CREATE TABLE IF NOT EXISTS sessions (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        token_hash TEXT NOT NULL UNIQUE,
+        expires_at INTEGER NOT NULL,
+        created_at INTEGER NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_sessions_user
+      ON sessions(user_id);
+
+      CREATE INDEX IF NOT EXISTS idx_sessions_expiry
+      ON sessions(expires_at);
+    `);
+
+    database.pragma("user_version = 2");
+  }
+}
 function createDatabase(): Database.Database {
   const dbPath =
     process.env.VANTAGE_DB_PATH ??
