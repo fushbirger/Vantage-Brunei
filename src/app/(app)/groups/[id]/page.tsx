@@ -1046,7 +1046,6 @@ export default async function GroupPage({
                 />
               </div>
             </details>
-          )}
         </div>
       </div>
     </div>
