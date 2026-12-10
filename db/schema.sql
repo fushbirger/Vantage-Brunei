@@ -3,13 +3,28 @@
 PRAGMA foreign_keys = ON;
 
 CREATE TABLE IF NOT EXISTS users (
-  id            TEXT PRIMARY KEY,
-  username      TEXT NOT NULL UNIQUE,
-  name          TEXT NOT NULL,
-  phone         TEXT,
-  avatar_color  TEXT NOT NULL DEFAULT '#0f6b5d',
-  created_at    INTEGER NOT NULL
+  id                  TEXT PRIMARY KEY,
+  username            TEXT NOT NULL UNIQUE,
+  name                TEXT NOT NULL,
+  phone               TEXT,
+  email               TEXT,
+  password_hash       TEXT,
+  terms_accepted_at   INTEGER,
+  avatar_color        TEXT NOT NULL DEFAULT '#0f6b5d',
+  created_at          INTEGER NOT NULL
 );
+
+-- Opaque login sessions. Only a hash of the browser's random token is stored.
+CREATE TABLE IF NOT EXISTS sessions (
+  id          TEXT PRIMARY KEY,
+  user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  token_hash  TEXT NOT NULL UNIQUE,
+  expires_at  INTEGER NOT NULL,
+  created_at  INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
+CREATE INDEX IF NOT EXISTS idx_sessions_expiry ON sessions(expires_at);
 
 CREATE TABLE IF NOT EXISTS payment_profiles (
   id             TEXT PRIMARY KEY,
@@ -32,7 +47,6 @@ CREATE TABLE IF NOT EXISTS "groups" (
   description TEXT,
   created_by  TEXT NOT NULL REFERENCES users(id),
   created_at  INTEGER NOT NULL,
-  -- 1 = every expense needs a yes from each other person it touches.
   require_confirmation INTEGER NOT NULL DEFAULT 1
 );
 
@@ -42,7 +56,6 @@ CREATE TABLE IF NOT EXISTS group_members (
   user_id   TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   role      TEXT NOT NULL DEFAULT 'member' CHECK (role IN ('owner', 'member')),
   joined_at INTEGER NOT NULL,
-  -- 'invited' people have not accepted: no ledger access, cannot be in expenses.
   status    TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('invited', 'active')),
   invited_by TEXT REFERENCES users(id),
   UNIQUE (group_id, user_id)
@@ -54,24 +67,23 @@ CREATE TABLE IF NOT EXISTS expenses (
   paid_by          TEXT NOT NULL REFERENCES users(id),
   title            TEXT NOT NULL,
   category         TEXT NOT NULL DEFAULT 'general',
-  amount_cents     INTEGER NOT NULL CHECK (amount_cents > 0),      -- original currency minor units
+  amount_cents     INTEGER NOT NULL CHECK (amount_cents > 0),
   currency         TEXT NOT NULL DEFAULT 'BND',
-  fx_rate_to_bnd   REAL NOT NULL DEFAULT 1,                         -- 1 unit of currency = N BND
-  amount_bnd_cents INTEGER NOT NULL CHECK (amount_bnd_cents > 0),   -- canonical ledger amount
+  fx_rate_to_bnd   REAL NOT NULL DEFAULT 1,
+  amount_bnd_cents INTEGER NOT NULL CHECK (amount_bnd_cents > 0),
   split_rule       TEXT NOT NULL DEFAULT 'equal'
                    CHECK (split_rule IN ('equal', 'exact', 'percent', 'shares')),
-  receipt_data     TEXT,                                            -- compressed data URL, or null
-  items_json       TEXT,                                            -- itemisation [{name, amountCents}]
+  receipt_data     TEXT,
+  items_json       TEXT,
   notes            TEXT,
   spent_at         INTEGER NOT NULL,
   created_at       INTEGER NOT NULL,
-  created_by       TEXT REFERENCES users(id),                       -- who entered it (may differ from payer)
+  created_by       TEXT REFERENCES users(id),
   status           TEXT NOT NULL DEFAULT 'confirmed'
                    CHECK (status IN ('pending', 'confirmed', 'rejected')),
   resolved_at      INTEGER
 );
 
--- One row per person who must say yes before an expense reaches the ledger.
 CREATE TABLE IF NOT EXISTS expense_confirmations (
   id           TEXT PRIMARY KEY,
   expense_id   TEXT NOT NULL REFERENCES expenses(id) ON DELETE CASCADE,
@@ -82,8 +94,6 @@ CREATE TABLE IF NOT EXISTS expense_confirmations (
   UNIQUE (expense_id, user_id)
 );
 
--- Account connections: a mutual, accepted link between two people.
--- Only connected people can be invited into the same group.
 CREATE TABLE IF NOT EXISTS connections (
   id           TEXT PRIMARY KEY,
   requester_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -114,7 +124,7 @@ CREATE TABLE IF NOT EXISTS settlements (
               CHECK (status IN ('pending', 'completed', 'rejected')),
   rail        TEXT NOT NULL DEFAULT 'tarus'
               CHECK (rail IN ('tarus', 'tarusqr', 'pocket', 'cash', 'other')),
-  proof_data  TEXT,                                                -- optional payment screenshot
+  proof_data  TEXT,
   note        TEXT,
   created_at  INTEGER NOT NULL,
   resolved_at INTEGER
@@ -143,7 +153,6 @@ CREATE TABLE IF NOT EXISTS pool_pledges (
   updated_at  INTEGER NOT NULL
 );
 
--- Monthly bills. A database date drives generation; there is no cron worker.
 CREATE TABLE IF NOT EXISTS recurring_bills (
   id               TEXT PRIMARY KEY,
   group_id         TEXT NOT NULL REFERENCES "groups"(id) ON DELETE CASCADE,
@@ -156,7 +165,7 @@ CREATE TABLE IF NOT EXISTS recurring_bills (
   paid_by          TEXT NOT NULL REFERENCES users(id),
   split_rule       TEXT NOT NULL DEFAULT 'equal'
                    CHECK (split_rule IN ('equal', 'exact', 'percent', 'shares')),
-  participants_json TEXT NOT NULL,                                  -- [{userId, value?}]
+  participants_json TEXT NOT NULL,
   day_of_month     INTEGER NOT NULL CHECK (day_of_month BETWEEN 1 AND 28),
   next_run_at      INTEGER NOT NULL,
   active           INTEGER NOT NULL DEFAULT 1,
@@ -164,17 +173,15 @@ CREATE TABLE IF NOT EXISTS recurring_bills (
   created_at       INTEGER NOT NULL
 );
 
--- One row per generated month, so a bill can never be posted twice.
 CREATE TABLE IF NOT EXISTS recurring_bill_runs (
   id         TEXT PRIMARY KEY,
   bill_id    TEXT NOT NULL REFERENCES recurring_bills(id) ON DELETE CASCADE,
-  period_key TEXT NOT NULL,                                         -- YYYY-MM
+  period_key TEXT NOT NULL,
   expense_id TEXT NOT NULL REFERENCES expenses(id) ON DELETE CASCADE,
   created_at INTEGER NOT NULL,
   UNIQUE (bill_id, period_key)
 );
 
--- Repayment collections: a target that members fund openly or by equal split.
 CREATE TABLE IF NOT EXISTS repayments (
   id                  TEXT PRIMARY KEY,
   group_id            TEXT NOT NULL REFERENCES "groups"(id) ON DELETE CASCADE,
@@ -183,7 +190,7 @@ CREATE TABLE IF NOT EXISTS repayments (
   target_bnd_cents    INTEGER NOT NULL CHECK (target_bnd_cents > 0),
   mode                TEXT NOT NULL DEFAULT 'open'
                       CHECK (mode IN ('open', 'equal')),
-  participant_ids     TEXT,                                         -- JSON array for equal mode
+  participant_ids     TEXT,
   status              TEXT NOT NULL DEFAULT 'open'
                       CHECK (status IN ('open', 'fulfilled', 'cancelled')),
   created_by          TEXT NOT NULL REFERENCES users(id),
