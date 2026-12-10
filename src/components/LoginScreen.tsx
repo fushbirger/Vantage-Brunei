@@ -2,12 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, LockKeyhole, ShieldCheck, Sparkles, UsersRound } from "lucide-react";
-import { Avatar } from "@/components/Avatar";
+import { LockKeyhole, ShieldCheck, Sparkles, UsersRound } from "lucide-react";
 import { Logo } from "@/components/Logo";
-import type { User } from "@/lib/types";
 
-export function LoginScreen({ users }: { users: User[] }) {
+export function LoginScreen({
   const router = useRouter();
   const [mode, setMode] = useState<"signin" | "register">("signin");
   const [loading, setLoading] = useState<string | null>(null);
@@ -130,94 +128,57 @@ export function LoginScreen({ users }: { users: User[] }) {
           </p>
         )}
 
-        {mode === "signin" ? (
+               <form onSubmit={register} className="space-y-4">
           <div>
-            <p className="text-sm text-muted">
-              Pick a seeded account to explore a group that already has expenses,
-              debts and a pool.
-            </p>
-            <div className="mt-4 space-y-2">
-              {users.map((user) => (
-                <button
-                  key={user.id}
-                  type="button"
-                  onClick={() => signIn(user.id)}
-                  disabled={loading !== null}
-                  className="flex w-full items-center gap-3 border border-line bg-white p-3 text-left transition hover:border-green-700 disabled:opacity-60"
-                >
-                  <Avatar name={user.name} color={user.avatarColor} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-bold">
-                      {user.name}
-                    </span>
-                    <span className="block truncate text-xs text-muted">
-                      @{user.username}
-                      {user.phone ? ` · ${user.phone}` : ""}
-                    </span>
-                  </span>
-                  <ArrowRight className="h-4 w-4 text-green-700" />
-                </button>
-              ))}
-            </div>
-            <p className="mt-4 border border-line bg-neutral-50 px-3.5 py-3 text-xs leading-relaxed text-muted">
-              Tip: sign in as <strong className="text-black">Aiman</strong> to see
-              the Miri road-trip debts. Then switch to{" "}
-              <strong className="text-black">Nurul</strong> to confirm a payment.
-            </p>
+            <label className="field-label" htmlFor="name">
+              Display name
+            </label>
+            <input
+              id="name"
+              className="field"
+              placeholder="e.g. Aisyah Rahman"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              required
+            />
           </div>
-        ) : (
-          <form onSubmit={register} className="space-y-4">
-            <div>
-              <label className="field-label" htmlFor="name">
-                Display name
-              </label>
-              <input
-                id="name"
-                className="field"
-                placeholder="e.g. Aisyah Rahman"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                required
-              />
-            </div>
-            <div>
-              <label className="field-label" htmlFor="username">
-                Username
-              </label>
-              <input
-                id="username"
-                className="field"
-                placeholder="3–20 letters, numbers, underscores"
-                value={username}
-                onChange={(event) => setUsername(event.target.value.toLowerCase())}
-                required
-              />
-            </div>
-            <div>
-              <label className="field-label" htmlFor="phone">
-                Phone for tarus / WhatsApp
-              </label>
-              <input
-                id="phone"
-                className="field"
-                placeholder="+673 8xx xxxx"
-                inputMode="tel"
-                value={phone}
-                onChange={(event) => setPhone(event.target.value)}
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={loading !== null}
-              className="btn w-full"
-            >
-              {loading === "register" ? "Creating…" : "Create demo account"}
-            </button>
-            <p className="text-center text-xs text-muted">
-              You can add a tarus proxy, QR and Pocket link after signing in.
-            </p>
-          </form>
-        )}
+          <div>
+            <label className="field-label" htmlFor="username">
+              Username
+            </label>
+            <input
+              id="username"
+              className="field"
+              placeholder="3–20 letters, numbers, underscores"
+              value={username}
+              onChange={(event) => setUsername(event.target.value.toLowerCase())}
+              required
+            />
+          </div>
+          <div>
+            <label className="field-label" htmlFor="phone">
+              Phone for tarus / WhatsApp
+            </label>
+            <input
+              id="phone"
+              className="field"
+              placeholder="+673 8xx xxxx"
+              inputMode="tel"
+              value={phone}
+              onChange={(event) => setPhone(event.target.value)}
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={loading !== null}
+            className="btn w-full"
+          >
+            {loading === "register" ? "Creating…" : "Create demo account"}
+          </button>
+          <p className="text-center text-xs text-muted">
+            You can add a tarus proxy, QR and Pocket link after signing in.
+          </p>
+        </form>
       </section>
     </main>
   );
