@@ -4,7 +4,6 @@ import { cookies } from "next/headers";
 import {
   createSession,
   getUserForSessionTokenHash,
-  type AuthUser,
 } from "./queries";
 import type { User } from "./types";
 
