@@ -107,7 +107,7 @@ export function getUserByUsername(username: string): User | null {
   );
 }
 
-type AuthUser = User & {
+export type AuthUser = User & {
   email: string | null;
   passwordHash: string | null;
 };
@@ -209,6 +209,7 @@ export function deleteExpiredSessions(): number {
     .prepare("DELETE FROM sessions WHERE expires_at <= ?")
     .run(Date.now()).changes;
 }
+  export function createUser(input: {
   username: string;
   name: string;
   phone?: string | null;
