@@ -107,7 +107,109 @@ export function getUserByUsername(username: string): User | null {
   );
 }
 
-export function createUser(input: {
+export type AuthUser = User & {
+  email: string | null;
+  passwordHash: string | null;
+};
+
+export function getAuthUserByEmail(email: string): AuthUser | null {
+  return (
+    (db
+      .prepare(
+        `SELECT ${USER_COLS}, email, password_hash AS passwordHash
+         FROM users
+         WHERE lower(email) = lower(?)`,
+      )
+      .get(email.trim()) as AuthUser | undefined) ?? null
+  );
+}
+
+export function createAuthenticatedUser(input: {
+  username: string;
+  name: string;
+  email: string;
+  passwordHash: string;
+  phone?: string | null;
+  termsAcceptedAt: number;
+}): User {
+  const id = `usr_${crypto.randomUUID()}`;
+  const color =
+    AVATAR_COLORS[
+      Array.from(input.username).reduce((n, c) => n + c.charCodeAt(0), 0) %
+        AVATAR_COLORS.length
+    ];
+  const now = Date.now();
+  const phone = input.phone?.trim() || null;
+
+  db.transaction(() => {
+    db.prepare(
+      `INSERT INTO users
+         (id, username, name, email, password_hash, terms_accepted_at,
+          phone, avatar_color, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).run(
+      id,
+      input.username.trim().toLowerCase(),
+      input.name.trim(),
+      input.email.trim().toLowerCase(),
+      input.passwordHash,
+      input.termsAcceptedAt,
+      phone,
+      color,
+      now,
+    );
+
+    db.prepare(
+      `INSERT INTO payment_profiles
+         (id, user_id, preferred_rail, tarus_proxy, tarus_qr_data,
+          pocket_link, whatsapp_opt_in, updated_at)
+       VALUES (?, ?, 'tarus', ?, NULL, NULL, 1, ?)`,
+    ).run(`prof_${crypto.randomUUID()}`, id, phone, now);
+  })();
+
+  return getUserById(id)!;
+}
+
+export function createSession(input: {
+  userId: string;
+  tokenHash: string;
+  expiresAt: number;
+}): void {
+  db.prepare(
+    `INSERT INTO sessions (id, user_id, token_hash, expires_at, created_at)
+     VALUES (?, ?, ?, ?, ?)`,
+  ).run(
+    `ses_${crypto.randomUUID()}`,
+    input.userId,
+    input.tokenHash,
+    input.expiresAt,
+    Date.now(),
+  );
+}
+
+export function getUserForSessionTokenHash(tokenHash: string): User | null {
+  return (
+    (db
+      .prepare(
+        `SELECT ${USER_COLS.split(", ").map((column) => `u.${column}`).join(", ")}
+         FROM sessions s
+         JOIN users u ON u.id = s.user_id
+         WHERE s.token_hash = ? AND s.expires_at > ?`,
+      )
+      .get(tokenHash, Date.now()) as User | undefined) ?? null
+  );
+}
+
+export function deleteSessionByTokenHash(tokenHash: string): void {
+  db.prepare("DELETE FROM sessions WHERE token_hash = ?").run(tokenHash);
+}
+
+export function deleteExpiredSessions(): number {
+  return db
+    .prepare("DELETE FROM sessions WHERE expires_at <= ?")
+    .run(Date.now()).changes;
+}
+  export function createUser(input: {
   username: string;
   name: string;
   phone?: string | null;
