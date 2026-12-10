@@ -13,6 +13,7 @@ import {
   Sparkles,
   Target,
   TrendingUp,
+  UsersRound,
 } from "lucide-react";
 import { Avatar, AvatarStack } from "@/components/Avatar";
 import { AddExpenseButton } from "@/components/AddExpenseButton";
@@ -1001,4 +1002,55 @@ export default async function GroupPage({
                 {ledger.invited.length > 0 && (
                   <div className="mt-3 border-t border-line/80 pt-3">
             
+                {ledger.invited.length > 0 && (
+                  <div className="mt-3 border-t border-line/80 pt-3">
+                    <p className="stat-label">Invited · not joined yet</p>
+                    <div className="mt-1 divide-soft">
+                      {ledger.invited.map((member) => (
+                        <div
+                          key={member.userId}
+                          className="flex items-center gap-2.5 py-2.5"
+                        >
+                          <Avatar
+                            name={member.name}
+                            color={member.avatarColor}
+                            size="sm"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-semibold">
+                              {member.name}
+                            </p>
+                            <p className="truncate text-[11px] text-muted">
+                              @{member.username}
+                            </p>
+                          </div>
+                          <span className="pill bg-neutral-300/60 text-black/80">
+                            Invited
+                          </span>
+                          {isOwner && (
+                            <CancelInviteButton
+                              groupId={ledger.group.id}
+                              userId={member.userId}
+                            />
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <GroupSettingsCard
+                  groupId={ledger.group.id}
+                  requireConfirmation={Boolean(ledger.group.requireConfirmation)}
+                  isOwner={isOwner}
+                />
+              </div>
+            </details>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 
