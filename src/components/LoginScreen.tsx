@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { LockKeyhole, ShieldCheck, Sparkles, UsersRound } from "lucide-react";
 import { Logo } from "@/components/Logo";
 
-export function LoginScreen({
+export function LoginScreen( ){
   const router = useRouter();
   const [mode, setMode] = useState<"signin" | "register">("signin");
   const [loading, setLoading] = useState<string | null>(null);
