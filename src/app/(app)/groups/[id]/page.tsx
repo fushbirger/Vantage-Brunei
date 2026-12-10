@@ -1372,7 +1372,7 @@ tsx
                         {profile
                           ? RAIL_LABELS[profile.preferredRail]
                           : "No rail saved"}
-    {profile?.tarusProxy ? · ${profile.tarusProxy} : ""}
+   {profile?.tarusProxy ? ` · ${profile.tarusProxy}` : ""}
 {profile?.tarusQrData && (
 QR
 )}
