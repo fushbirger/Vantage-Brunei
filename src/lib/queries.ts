@@ -111,6 +111,13 @@ export function createUser(input: {
   username: string;
   name: string;
   phone?: string | null;
+  paymentProfile: {
+    preferredRail: "tarus" | "tarusqr" | "pocket";
+    tarusProxy: string | null;
+    tarusQrData: string | null;
+    pocketLink: string | null;
+    whatsappOptIn: boolean;
+  };
 }): User {
   const id = `usr_${crypto.randomUUID()}`;
   const color =
@@ -119,24 +126,40 @@ export function createUser(input: {
         AVATAR_COLORS.length
     ];
   const now = Date.now();
-  db.prepare(
-    `INSERT INTO users (id, username, name, phone, avatar_color, created_at)
-     VALUES (?, ?, ?, ?, ?, ?)`,
-  ).run(
-    id,
-    input.username.toLowerCase(),
-    input.name.trim(),
-    input.phone?.trim() || null,
-    color,
-    now,
-  );
-  db.prepare(
-    `INSERT INTO payment_profiles
-       (id, user_id, preferred_rail, tarus_proxy, tarus_qr_data, pocket_link, whatsapp_opt_in, updated_at)
-     VALUES (?, ?, 'tarus', ?, NULL, NULL, 1, ?)`,
-  ).run(`prof_${crypto.randomUUID()}`, id, input.phone?.trim() || null, now);
 
-  return getUserById(id)!;
+  const create = db.transaction(() => {
+    db.prepare(
+      `INSERT INTO users (id, username, name, phone, avatar_color, created_at)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+    ).run(
+      id,
+      input.username.toLowerCase(),
+      input.name.trim(),
+      input.phone?.trim() || null,
+      color,
+      now,
+    );
+
+    db.prepare(
+      `INSERT INTO payment_profiles
+         (id, user_id, preferred_rail, tarus_proxy, tarus_qr_data,
+          pocket_link, whatsapp_opt_in, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).run(
+      `prof_${crypto.randomUUID()}`,
+      id,
+      input.paymentProfile.preferredRail,
+      input.paymentProfile.tarusProxy,
+      input.paymentProfile.tarusQrData,
+      input.paymentProfile.pocketLink,
+      input.paymentProfile.whatsappOptIn ? 1 : 0,
+      now,
+    );
+
+    return getUserById(id)!;
+  });
+
+  return create();
 }
 
 export function updateUserProfile(
