@@ -55,7 +55,16 @@ export function LoginScreen( ){
       const response = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, username, phone }),
+      body: JSON.stringify({
+  name,
+  username,
+  phone,
+  preferredRail,
+  tarusProxy,
+  tarusQrData,
+  pocketLink,
+  whatsappOptIn,
+}),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? "Could not create account.");
