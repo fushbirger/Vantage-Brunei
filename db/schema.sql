@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS payment_profiles (
   tarus_proxy    TEXT,
   tarus_qr_data  TEXT,
   pocket_link    TEXT,
-  whatsapp_opt_in INTEGER NOT NULL DEFAULT 1,
+whatsapp_opt_in INTEGER NOT NULL DEFAULT 0,
   updated_at     INTEGER NOT NULL
 );
 
