@@ -18,8 +18,7 @@ export async function PUT(request: Request) {
     const tarusProxy = optionalText(body.tarusProxy, 80);
     const pocketLink = optionalText(body.pocketLink, 400);
     const tarusQrData = imageDataUrl(body.tarusQrData);
-    const whatsappOptIn = body.whatsappOptIn !== false;
-
+  const whatsappOptIn = body.whatsappOptIn === true;
     if (pocketLink && !/^https?:\/\//i.test(pocketLink)) {
       return NextResponse.json(
         { error: "Pocket link must start with http:// or https://" },
