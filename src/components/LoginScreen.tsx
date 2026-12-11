@@ -73,32 +73,7 @@ export function LoginScreen( ){
       </section>
 
       <section className="border border-line bg-white p-5 sm:p-7">
-        <div className="mb-5 flex border border-line">
-          <button
-            type="button"
-            onClick={() => {
-              setMode("signin");
-              setError("");
-            }}
-            className={`flex-1 border-r border-line px-4 py-2 text-sm font-semibold transition ${
-              mode === "signin" ? "bg-black text-white" : "bg-white text-black"
-            }`}
-          >
-            Demo sign in
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode("register");
-              setError("");
-            }}
-            className={`flex-1 px-4 py-2 text-sm font-semibold transition ${
-              mode === "register" ? "bg-black text-white" : "bg-white text-black"
-            }`}
-          >
-            New account
-          </button>
-        </div>
+     
 
         {error && (
           <p className="mb-4 rounded-none border border-red-600/40 bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-red-600">
