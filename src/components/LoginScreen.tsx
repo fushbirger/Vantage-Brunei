@@ -26,6 +26,7 @@ export function LoginScreen( ){
 
   const [preferredRail, setPreferredRail] = useState<PreferredRail>("tarus");
   const [tarusProxy, setTarusProxy] = useState("");
+  const [pocketLink, setPocketLink] = useState("");
   const [tarusQrData, setTarusQrData] = useState<string | null>(null);
  const [whatsappOptIn, setWhatsappOptIn] = useState(false);
   const [uploadingQr, setUploadingQr] = useState(false);
