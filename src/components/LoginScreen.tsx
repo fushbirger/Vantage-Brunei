@@ -4,35 +4,13 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { LockKeyhole, ShieldCheck, Sparkles, UsersRound } from "lucide-react";
 import { Logo } from "@/components/Logo";
-
 export function LoginScreen( ){
   const router = useRouter();
-  const [mode, setMode] = useState<"signin" | "register">("signin");
   const [loading, setLoading] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
   const [phone, setPhone] = useState("");
-
-  async function signIn(userId: string) {
-    setError("");
-    setLoading(userId);
-    try {
-      const response = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId }),
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error ?? "Could not sign in.");
-      router.push("/groups");
-      router.refresh();
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not sign in.");
-      setLoading(null);
-    }
-  }
-
   async function register(event: React.FormEvent) {
     event.preventDefault();
     setError("");
@@ -173,7 +151,7 @@ export function LoginScreen( ){
             disabled={loading !== null}
             className="btn w-full"
           >
-            {loading === "register" ? "Creating…" : "Create demo account"}
+           {loading === "register" ? "Creating…" : "Create account"}
           </button>
           <p className="text-center text-xs text-muted">
             You can add a tarus proxy, QR and Pocket link after signing in.
