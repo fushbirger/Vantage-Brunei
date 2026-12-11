@@ -77,12 +77,6 @@ export function seedDatabase(db: Database.Database): void {
        (id, user_id, preferred_rail, tarus_proxy, tarus_qr_data, pocket_link, whatsapp_opt_in, updated_at)
      VALUES (?, ?, ?, ?, ?, ?, 0, ?)`,
   );
-  const insertProfile = db.prepare(
-    `INSERT INTO payment_profiles
-       (id, user_id, preferred_rail, tarus_proxy, tarus_qr_data, pocket_link, whatsapp_opt_in, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, 0, ?)
-  );
-
   for (const [id, username, name, phone, color] of users) {
     insertUser.run(id, username, name, phone, color, now - 30 * DAY);
   }
