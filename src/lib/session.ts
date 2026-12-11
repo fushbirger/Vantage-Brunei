@@ -7,8 +7,6 @@ import type { User } from "./types";
 const COOKIE_NAME = "vantage_session";
 const MAX_AGE = 60 * 60 * 24 * 30;
 function getSecret(): string {
-  const secret = process.env.VANTAGE_SESSION_SECRET;
-
   if (!secret || secret.length < 32) {
     throw new Error(
       "VANTAGE_SESSION_SECRET must be set to a random secret of at least 32 characters.",
