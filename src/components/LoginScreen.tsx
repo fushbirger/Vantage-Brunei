@@ -2,15 +2,34 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { LockKeyhole, ShieldCheck, Sparkles, UsersRound } from "lucide-react";
+import {
+  LockKeyhole,
+  ShieldCheck,
+  Sparkles,
+  UsersRound,
+  CreditCard,
+  QrCode,
+  Smartphone,
+  Trash2,
+  Upload,
+} from "lucide-react";
 import { Logo } from "@/components/Logo";
+import { imageFileToDataUrl } from "@/lib/files";
+import type { PreferredRail } from "@/lib/types";
 export function LoginScreen( ){
   const router = useRouter();
   const [loading, setLoading] = useState<string | null>(null);
   const [error, setError] = useState("");
-  const [name, setName] = useState("");
+   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
   const [phone, setPhone] = useState("");
+
+  const [preferredRail, setPreferredRail] = useState<PreferredRail>("tarus");
+  const [tarusProxy, setTarusProxy] = useState("");
+  const [pocketLink, setPocketLink] = useState("");
+  const [tarusQrData, setTarusQrData] = useState<string | null>(null);
+  const [whatsappOptIn, setWhatsappOptIn] = useState(true);
+  const [uploadingQr, setUploadingQr] = useState(false);
   async function register(event: React.FormEvent) {
     event.preventDefault();
     setError("");
