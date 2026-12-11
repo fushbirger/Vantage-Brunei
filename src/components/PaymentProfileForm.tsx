@@ -51,7 +51,7 @@ export function PaymentProfileForm({
   const [proxy, setProxy] = useState(profile?.tarusProxy ?? "");
   const [pocket, setPocket] = useState(profile?.pocketLink ?? "");
   const [qr, setQr] = useState<string | null>(profile?.tarusQrData ?? null);
-  const [optIn, setOptIn] = useState(Boolean(profile?.whatsappOptIn ?? 1));
+const [optIn, setOptIn] = useState(Boolean(profile?.whatsappOptIn ?? 0));
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
