@@ -15,7 +15,7 @@ interface TargetRow {
 }
 
 /**
- * Group members who have a phone number and have not opted out of WhatsApp
+ * Group members who have a phone number and have explicitly opted in to WhatsApp
  * updates. Only 'active' members are included by default; set includeInvited
  * to also include 'invited' members.
  */
