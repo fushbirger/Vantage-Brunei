@@ -15,20 +15,30 @@ interface WebhookPayload {
     }>;
   }>;
 }
-
 function validSignature(raw: string, header: string | null): boolean {
   const secret = process.env.WHATSAPP_APP_SECRET;
-  if (!secret) return true; // signature verification optional until configured
-  if (!header?.startsWith("sha256=")) return false;
+
+  if (!secret || !header?.startsWith("sha256=")) {
+    return false;
+  }
+
+  const received = header.slice(7);
+
+  if (!/^[a-f0-9]{64}$/i.test(received)) {
+    return false;
+  }
+
   const expected = crypto
     .createHmac("sha256", secret)
     .update(raw)
     .digest("hex");
-  const received = header.slice(7);
-  if (received.length !== expected.length) return false;
-  return crypto.timingSafeEqual(
-    Buffer.from(received, "utf8"),
-    Buffer.from(expected, "utf8"),
+
+  const receivedBuffer = Buffer.from(received, "hex");
+  const expectedBuffer = Buffer.from(expected, "hex");
+
+  return (
+    receivedBuffer.length === expectedBuffer.length &&
+    crypto.timingSafeEqual(receivedBuffer, expectedBuffer)
   );
 }
 
@@ -42,7 +52,14 @@ export async function GET(request: Request) {
   const mode = searchParams.get("hub.mode");
   const token = searchParams.get("hub.verify_token");
   const challenge = searchParams.get("hub.challenge");
-  const expected = process.env.WHATSAPP_VERIFY_TOKEN ?? "vantage-verify";
+  const expected = process.env.WHATSAPP_VERIFY_TOKEN;
+
+if (!expected) {
+  return NextResponse.json(
+    { error: "Webhook verification is not configured." },
+    { status: 503 },
+  );
+}
 
   if (mode === "subscribe" && token === expected) {
     return new Response(challenge ?? "", {
