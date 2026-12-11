@@ -167,7 +167,7 @@ describe("PUT /api/me/payment-profile", () => {
     tarusProxy: null,
     tarusQrData: null,
     pocketLink: null,
-    whatsappOptIn: true,
+    whatsappOptIn: false,
   });
 });
 
@@ -226,7 +226,7 @@ it("trims whitespace from optional payment fields", async () => {
     tarusProxy: "test-proxy",
     tarusQrData: null,
     pocketLink: null,
-    whatsappOptIn: true,
+    whatsappOptIn: false,
   });
 });
 
@@ -257,7 +257,7 @@ it("defaults to tarus when an invalid payment rail is supplied", async () => {
     tarusProxy: null,
     tarusQrData: null,
     pocketLink: null,
-    whatsappOptIn: true,
+    whatsappOptIn: false,
   });
 });
 
