@@ -110,6 +110,13 @@ export async function retryOutboxMessage(id: string): Promise<string> {
     | { id: string; phone: string | null; body: string; status: string }
     | undefined;
   if (!message) throw new Error("Message not found");
+if (message.status === "sent") {
+  throw new Error("This message has already been sent.");
+}
+
+if (!["queued", "failed", "simulated"].includes(message.status)) {
+  throw new Error("This message cannot be retried.");
+}
 
   if (!process.env.WHATSAPP_TOKEN || !process.env.WHATSAPP_PHONE_NUMBER_ID) {
     db.prepare(
