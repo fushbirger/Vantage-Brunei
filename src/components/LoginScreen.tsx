@@ -30,6 +30,23 @@ export function LoginScreen( ){
   const [tarusQrData, setTarusQrData] = useState<string | null>(null);
   const [whatsappOptIn, setWhatsappOptIn] = useState(true);
   const [uploadingQr, setUploadingQr] = useState(false);
+   async function uploadQr(file: File) {
+    setUploadingQr(true);
+    setError("");
+
+    try {
+      const image = await imageFileToDataUrl(file, 900, 0.8);
+      setTarusQrData(image);
+    } catch (caught) {
+      setError(
+        caught instanceof Error
+          ? caught.message
+          : "Could not read the QR image.",
+      );
+    } finally {
+      setUploadingQr(false);
+    }
+  }
   async function register(event: React.FormEvent) {
     event.preventDefault();
     setError("");
