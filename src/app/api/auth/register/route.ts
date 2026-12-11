@@ -26,7 +26,7 @@ export async function POST(request: Request) {
   const tarusProxy = optionalText(body.tarusProxy, 80);
   const pocketLink = optionalText(body.pocketLink, 400);
   const tarusQrData = imageDataUrl(body.tarusQrData);
-  const whatsappOptIn = body.whatsappOptIn !== false;
+ const whatsappOptIn = body.whatsappOptIn === true;
 
   if (name.length < 2) {
     return NextResponse.json(
