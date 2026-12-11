@@ -35,7 +35,7 @@ export function notificationTargets(
        LEFT JOIN payment_profiles p ON p.user_id = u.id
        WHERE gm.group_id = ?
          AND gm.status IN (${placeholders})
-         AND COALESCE(p.whatsapp_opt_in, 1) = 1
+       AND COALESCE(p.whatsapp_opt_in, 0) = 1
          AND TRIM(COALESCE(u.phone, '')) <> ''
          AND (? IS NULL OR u.id <> ?)`,
     )
@@ -93,7 +93,7 @@ export async function notifyUser(input: {
        FROM users u
        LEFT JOIN payment_profiles p ON p.user_id = u.id
        WHERE u.id = ?
-         AND COALESCE(p.whatsapp_opt_in, 1) = 1
+        AND COALESCE(p.whatsapp_opt_in, 0) = 1
          AND TRIM(COALESCE(u.phone, '')) <> ''`,
     )
     .get(input.userId) as TargetRow | undefined;
