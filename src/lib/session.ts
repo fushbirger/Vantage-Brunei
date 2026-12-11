@@ -6,10 +6,21 @@ import type { User } from "./types";
 
 const COOKIE_NAME = "vantage_session";
 const MAX_AGE = 60 * 60 * 24 * 30;
-const SECRET =
-  process.env.VANTAGE_SESSION_SECRET ?? "vantage-local-dev-secret-change-me";
+function getSecret(): string {
+  const secret = process.env.VANTAGE_SESSION_SECRET;
+
+  if (!secret || secret.length < 32) {
+    throw new Error(
+      "VANTAGE_SESSION_SECRET must be set to a random secret of at least 32 characters.",
+    );
+  }
+
+  return secret;
+}
 
 function sign(value: string): string {
+  return crypto.createHmac("sha256", getSecret()).update(value).digest("hex");
+}
   return crypto.createHmac("sha256", SECRET).update(value).digest("hex");
 }
 
