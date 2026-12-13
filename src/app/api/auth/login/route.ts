@@ -1,29 +1,34 @@
 import { NextResponse } from "next/server";
 import { readJson } from "@/lib/api";
-import { getUserById, getUserByUsername } from "@/lib/queries";
+import { getAuthUserByEmail } from "@/lib/queries";
+import { verifyPassword } from "@/lib/password";
 import { sessionCookie } from "@/lib/session";
 import { text } from "@/lib/validation";
 
 export async function POST(request: Request) {
   const body = await readJson(request);
-  const userId = text(body.userId, 100);
-  const username = text(body.username, 50);
+  const email = text(body.email, 254).toLowerCase();
+  const password = typeof body.password === "string" ? body.password : "";
 
-  const user = userId
-    ? getUserById(userId)
-    : username
-      ? getUserByUsername(username)
-      : null;
-
-  if (!user) {
+  if (!email || !password) {
     return NextResponse.json(
-      { error: "That account was not found." },
+      { error: "Enter your email and password." },
+      { status: 400 },
+    );
+  }
+
+  const user = getAuthUserByEmail(email);
+
+  if (!user?.passwordHash || !(await verifyPassword(password, user.passwordHash))) {
+    return NextResponse.json(
+      { error: "Invalid email or password." },
       { status: 401 },
     );
   }
 
   const cookie = sessionCookie(user.id);
-  const response = NextResponse.json({ ok: true, user });
+  const { passwordHash: _passwordHash, email: _email, ...safeUser } = user;
+  const response = NextResponse.json({ ok: true, user: safeUser });
   response.cookies.set(cookie.name, cookie.value, cookie.options);
   return response;
 }
