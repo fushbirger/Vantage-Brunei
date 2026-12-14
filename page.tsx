@@ -10,7 +10,7 @@ import {
   Smartphone,
 } from "lucide-react";
 import { Avatar } from "@/components/Avatar";
-import { DebtWebGraph } from "@/components/DebtWebGraph";
+import { DebtWebGraph } from "./DebtWebGraph";
 import { SettleDebtCard } from "@/components/SettleDebtCard";
 import { SettlementClaimCard } from "@/components/SettlementClaimCard";
 import { ShareWhatsAppButton } from "@/components/ShareWhatsAppButton";
@@ -209,7 +209,7 @@ export default async function SettlePage({
         expenses={ledger.expenses.map((e) => ({
           id: e.id,
           title: e.title,
-          payerId: e.payerId,
+          payerId: e.paidBy,
           amountBndCents: e.amountBndCents,
           splits: e.splits.map((s) => ({
             userId: s.userId,

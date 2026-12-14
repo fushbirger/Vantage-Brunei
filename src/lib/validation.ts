@@ -47,9 +47,9 @@ function oneOf<T extends string>(
   return typeof value === "string" && (list as readonly string[]).includes(value);
 }
 
-// Cents must be a safe non-negative integer, otherwise 0
+// Cents must be a safe integer, otherwise 0
 function safeCents(n: number): number {
-  return Number.isSafeInteger(n) && n >= 0 && n <= MAX_CENTS ? n : 0;
+  return Number.isSafeInteger(n) && n >= -MAX_CENTS && n <= MAX_CENTS ? n : 0;
 }
 
 // Trim, strip control chars, and cut by code point so emoji stay intact

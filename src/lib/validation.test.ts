@@ -245,17 +245,17 @@ describe("isCategory", () => {
 
 describe("imageDataUrl", () => {
   it.each([
-    "data:image/png;base64,",
-    "data:image/jpeg;base64,",
-    "data:image/jpg;base64,",
-    "data:image/webp;base64,",
-    "data:image/gif;base64,",
+    "data:image/png;base64,AA==",
+    "data:image/jpeg;base64,AA==",
+    "data:image/jpg;base64,AA==",
+    "data:image/webp;base64,AA==",
+    "data:image/gif;base64,AA==",
   ])("accepts supported image MIME type: %s", (value) => {
     expect(imageDataUrl(value)).toBe(value);
   });
 
   it("accepts MIME types regardless of letter casing", () => {
-    const value = "data:image/PNG;base64,";
+    const value = "data:image/PNG;base64,AA==";
     expect(imageDataUrl(value)).toBe(value);
   });
 
@@ -268,6 +268,7 @@ describe("imageDataUrl", () => {
   it("rejects malformed data URL prefixes", () => {
     expect(imageDataUrl("image/png;base64,abc")).toBeNull();
     expect(imageDataUrl("data:image/png,abc")).toBeNull();
+    expect(imageDataUrl("data:image/png;base64,")).toBeNull();
     expect(imageDataUrl("")).toBeNull();
   });
 

@@ -1,0 +1,1456 @@
+]633;E;echo "=== BRANCH ===";aa7ff2e4-d575-4985-b441-f670b1c20bb7]633;C=== BRANCH ===
+fix-group-page-jsx
+=== GIT STATUS ===
+M  page.tsx
+ M src/app/(app)/groups/[id]/page.tsx
+?? group-page-debug.txt
+=== CHANGES TO GROUP PAGE ===
+diff --git a/src/app/(app)/groups/[id]/page.tsx b/src/app/(app)/groups/[id]/page.tsx
+index 39d6bad..a3212e1 100644
+--- a/src/app/(app)/groups/[id]/page.tsx
++++ b/src/app/(app)/groups/[id]/page.tsx
+@@ -1372,11 +1372,19 @@ tsx
+                         {profile
+                           ? RAIL_LABELS[profile.preferredRail]
+                           : "No rail saved"}
+-    {profile?.tarusProxy ? · ${profile.tarusProxy} : ""}
+-{profile?.tarusQrData && (
+-QR
+-)}
+-
+-);
+-})}
+-);
++                        {profile?.tarusProxy
++                          ? ` · ${profile.tarusProxy}`
++                          : ""}
++                        {profile?.tarusQrData && " · QR available"}
++                      </p>
++                    </div>
++                  </div>
++                );
++              })}
++            </div>
++          </details>
++        </div>
++      </div>
++    </div>
++  );
++}
+\ No newline at end of file
+=== FULL GROUP PAGE WITH LINE NUMBERS ===
+     1	import Link from "next/link";
+     2	import { notFound, redirect } from "next/navigation";
+     3	import {
+     4	  ArrowLeft,
+     5	  ArrowRight,
+     6	  CalendarClock,
+     7	  CalendarDays,
+     8	  CheckCircle2,
+     9	  ChevronDown,
+    10	  Clock,
+    11	  Handshake,
+    12	  Receipt,
+    13	  Sparkles,
+    14	  Target,
+    15	  TrendingUp,
+    16	} from "lucide-react";
+    17	import { Avatar, AvatarStack } from "@/components/Avatar";
+    18	import { AddExpenseButton } from "@/components/AddExpenseButton";
+    19	import { CreatePoolButton } from "@/components/CreatePoolButton";
+    20	import { CreateRecurringBillButton } from "@/components/CreateRecurringBillButton";
+    21	import { CreateRepaymentButton } from "@/components/CreateRepaymentButton";
+    22	import { ExpenseConfirmButtons } from "@/components/ExpenseConfirmButtons";
+    23	import { GroupSettingsCard } from "@/components/GroupSettingsCard";
+    24	import {
+    25	  CancelInviteButton,
+    26	  InviteMembersButton,
+    27	} from "@/components/InviteMembersButton";
+    28	import { PledgeButton } from "@/components/PledgeButton";
+    29	import { RecurringBillToggle } from "@/components/RecurringBillToggle";
+    30	import { RepaymentCard } from "@/components/RepaymentCard";
+    31	import { ShareWhatsAppButton } from "@/components/ShareWhatsAppButton";
+    32	import {
+    33	  formatBnd,
+    34	  formatOriginal,
+    35	  formatPosition,
+    36	  pct,
+    37	} from "@/lib/currency";
+    38	import { daysUntil, formatDate, formatShortDate, relativeTime } from "@/lib/dates";
+    39	import {
+    40	  categoryFor,
+    41	  KIND_LABELS,
+    42	  RAIL_LABELS,
+    43	  SPLIT_RULE_LABELS,
+    44	} from "@/lib/display";
+    45	import { confirmationProgress } from "@/lib/confirmation";
+    46	import { getConnectedUsers } from "@/lib/collab";
+    47	import { getGroup, getGroupLedger } from "@/lib/queries";
+    48	import { getCurrentUser } from "@/lib/session";
+    49	import { buildShareSummary } from "@/lib/wa";
+    50	import type { ExpenseWithSplits } from "@/lib/types";
+    51	
+    52	export async function generateMetadata({
+    53	  params,
+    54	}: {
+    55	  params: Promise<{ id: string }>;
+    56	}) {
+    57	  const { id } = await params;
+    58	  const group = getGroup(id);
+    59	  return { title: group?.name ?? "Group" };
+    60	}
+    61	
+    62	function ExpenseRow({
+    63	  expense,
+    64	  currentUserId,
+    65	}: {
+    66	  expense: ExpenseWithSplits;
+    67	  currentUserId: string;
+    68	}) {
+    69	  const category = categoryFor(expense.category);
+    70	  const mySplit = expense.splits.find((split) => split.userId === currentUserId);
+    71	  const myConfirmation = expense.confirmations.find(
+    72	    (confirmation) => confirmation.userId === currentUserId,
+    73	  );
+    74	  const progress = confirmationProgress(
+    75	    expense.confirmations.map((confirmation) => confirmation.status),
+    76	  );
+    77	  const waitingOnMe = expense.status === "pending" && myConfirmation?.status === "pending";
+    78	  const iWroteIt = expense.createdBy === currentUserId;
+    79	
+    80	  return (
+    81	    <details className="group card-flat overflow-hidden transition">
+    82	      <summary className="flex cursor-pointer list-none items-center gap-3 p-3.5 sm:p-4 [&::-webkit-details-marker]:hidden">
+    83	        <span className="min-w-0 flex-1">
+    84	          <span className="flex items-center gap-2">
+    85	            <span className="truncate text-sm font-bold sm:text-[15px]">
+    86	              {expense.title}
+    87	            </span>
+    88	            {expense.receiptData && (
+    89	              <Receipt className="h-3.5 w-3.5 shrink-0 text-green-600" />
+    90	            )}
+    91	            {expense.status === "pending" && (
+    92	              <span
+    93	                className={`pill shrink-0 ${
+    94	                  waitingOnMe ? "bg-red-50 text-red-600" : "bg-neutral-300/60 text-black/80"
+    95	                }`}
+    96	              >
+    97	                <Clock className="h-3 w-3" />
+    98	                {waitingOnMe
+    99	                  ? "needs you"
+   100	                  : `${progress.confirmed}/${progress.total} yes`}
+   101	              </span>
+   102	            )}
+   103	            {expense.status === "rejected" && (
+   104	              <span className="pill shrink-0 bg-red-50 text-red-600">rejected</span>
+   105	            )}
+   106	          </span>
+   107	          <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-muted">
+   108	            <span>Paid by {expense.paidBy === currentUserId ? "you" : expense.payerName}</span>
+   109	            <span className="opacity-40">·</span>
+   110	            <span>{formatShortDate(expense.spentAt)}</span>
+   111	            <span className="opacity-40">·</span>
+   112	            <span>{category.label}</span>
+   113	            <span className="opacity-40">·</span>
+   114	            <span>{SPLIT_RULE_LABELS[expense.splitRule]}</span>
+   115	          </span>
+   116	        </span>
+   117	        <span className="text-right">
+   118	          <span className="block text-sm font-bold tabular-nums sm:text-base">
+   119	            {formatBnd(expense.amountBndCents)}
+   120	          </span>
+   121	          {mySplit && (
+   122	            <span className="block text-[11px] font-semibold text-muted">
+   123	              your share {formatBnd(mySplit.amountBndCents)}
+   124	            </span>
+   125	          )}
+   126	        </span>
+   127	        <ChevronDown className="h-4 w-4 shrink-0 text-muted transition group-open:rotate-180" />
+   128	      </summary>
+   129	
+   130	      <div className="border-t border-line/80 bg-white/40 p-4">
+   131	        <div className="grid gap-3 sm:grid-cols-2">
+   132	          <div className="rounded-none bg-white p-3">
+   133	            <p className="stat-label">Paid by</p>
+   134	            <div className="mt-1.5 flex items-center gap-2">
+   135	              <Avatar name={expense.payerName} color={expense.payerColor} size="xs" />
+   136	              <span className="text-sm font-bold">{expense.payerName}</span>
+   137	            </div>
+   138	          </div>
+   139	          <div className="rounded-none bg-white p-3">
+   140	            <p className="stat-label">Original entry</p>
+   141	            <p className="mt-1 text-sm font-bold">
+   142	              {expense.currency === "BND"
+   143	                ? formatBnd(expense.amountBndCents)
+   144	                : `${formatOriginal(expense.amountCents, expense.currency)} @ ${expense.fxRateToBnd}`}
+   145	            </p>
+   146	            <p className="text-[11px] text-muted">
+   147	              {formatDate(expense.spentAt)}
+   148	            </p>
+   149	          </div>
+   150	        </div>
+   151	
+   152	        <p className="stat-label mt-4">Split</p>
+   153	        <div className="mt-1.5 divide-soft rounded-none border border-line bg-white">
+   154	          {expense.splits.map((split) => (
+   155	            <div
+   156	              key={split.id}
+   157	              className="flex items-center gap-2.5 px-3 py-2.5"
+   158	            >
+   159	              <Avatar name={split.userName} color={split.userColor} size="xs" />
+   160	              <span className="flex-1 text-sm font-semibold">
+   161	                {split.userName}
+   162	                {split.userId === currentUserId && (
+   163	                  <span className="ml-1 text-xs font-normal text-muted">you</span>
+   164	                )}
+   165	              </span>
+   166	              {split.percent != null && (
+   167	                <span className="chip">{split.percent}%</span>
+   168	              )}
+   169	              {split.shareUnits != null && (
+   170	                <span className="chip">{split.shareUnits} shares</span>
+   171	              )}
+   172	              <span className="text-sm font-bold tabular-nums">
+   173	                {formatBnd(split.amountBndCents)}
+   174	              </span>
+   175	            </div>
+   176	          ))}
+   177	        </div>
+   178	
+   179	        {expense.status !== "confirmed" && (
+   180	          <div className="mt-4 rounded-none border border-neutral-300/60 bg-neutral-100/40 p-3">
+   181	            <p className="stat-label">
+   182	              {expense.status === "pending"
+   183	                ? "Not on the ledger until everyone confirms"
+   184	                : "Rejected — not in anyone's balance"}
+   185	            </p>
+   186	            <p className="mt-1 text-xs text-muted">
+   187	              Added by {iWroteIt ? "you" : (expense.creatorName ?? "someone")}
+   188	              {expense.createdBy === expense.paidBy ? "" : ` for ${expense.payerName}`}.
+   189	            </p>
+   190	            <div className="mt-2 flex flex-wrap gap-1.5">
+   191	              {expense.confirmations.map((confirmation) => (
+   192	                <span
+   193	                  key={confirmation.userId}
+   194	                  className={`chip ${
+   195	                    confirmation.status === "confirmed"
+   196	                      ? "chip-active"
+   197	                      : confirmation.status === "rejected"
+   198	                        ? "border-red-600/40 text-red-600"
+   199	                        : ""
+   200	                  }`}
+   201	                >
+   202	                  {confirmation.status === "confirmed"
+   203	                    ? "✓"
+   204	                    : confirmation.status === "rejected"
+   205	                      ? "✕"
+   206	                      : "…"}{" "}
+   207	                  {confirmation.userId === currentUserId ? "You" : confirmation.userName}
+   208	                </span>
+   209	              ))}
+   210	            </div>
+   211	            {(waitingOnMe || iWroteIt) && (
+   212	              <div className="mt-3">
+   213	                <ExpenseConfirmButtons
+   214	                  expenseId={expense.id}
+   215	                  mode={waitingOnMe ? "answer" : "withdraw"}
+   216	                  compact
+   217	                />
+   218	              </div>
+   219	            )}
+   220	          </div>
+   221	        )}
+   222	
+   223	        {expense.items.length > 0 && (
+   224	          <>
+   225	            <p className="stat-label mt-4">Items</p>
+   226	            <div className="mt-1.5 divide-soft rounded-none border border-line bg-white">
+   227	              {expense.items.map((item, index) => (
+   228	                <div
+   229	                  key={`${item.name}-${index}`}
+   230	                  className="flex items-center justify-between gap-3 px-3 py-2 text-sm"
+   231	                >
+   232	                  <span className="text-muted">{item.name}</span>
+   233	                  <span className="font-semibold tabular-nums">
+   234	                    {formatOriginal(item.amountCents, expense.currency)}
+   235	                  </span>
+   236	                </div>
+   237	              ))}
+   238	            </div>
+   239	          </>
+   240	        )}
+   241	
+   242	        {expense.notes && (
+   243	          <p className="mt-3 rounded-none bg-neutral-100/60 px-3 py-2.5 text-xs leading-relaxed text-black/75">
+   244	            {expense.notes}
+   245	          </p>
+   246	        )}
+   247	
+   248	        {expense.receiptData && (
+   249	          <a
+   250	            href={expense.receiptData}
+   251	            target="_blank"
+   252	            rel="noreferrer"
+   253	            className="mt-3 inline-flex items-center gap-2 text-xs font-bold text-green-700"
+   254	          >
+   255	            <Receipt className="h-3.5 w-3.5" /> View receipt photo
+   256	          </a>
+   257	        )}
+   258	      </div>
+   259	    </details>
+   260	  );
+   261	}
+   262	
+   263	export default async function GroupPage({
+   264	  params,
+   265	}: {
+   266	  params: Promise<{ id: string }>;
+   267	}) {
+   268	  const { id } = await params;
+   269	  const user = await getCurrentUser();
+   270	  if (!user) redirect("/login");
+   271	
+   272	  const ledger = getGroupLedger(id);
+   273	  if (!ledger) notFound();
+   274	  if (!ledger.members.some((member) => member.userId === user.id)) notFound();
+   275	
+   276	  const myBalance =
+   277	    ledger.balances.find((balance) => balance.userId === user.id)?.amountCents ??
+   278	    0;
+   279	  const pending = ledger.settlements.filter(
+   280	    (settlement) => settlement.status === "pending",
+   281	  );
+   282	  const pendingForMe = pending.filter(
+   283	    (settlement) => settlement.toUser === user.id,
+   284	  );
+   285	  const myTransfers = ledger.transfers.filter(
+   286	    (transfer) => transfer.from === user.id || transfer.to === user.id,
+   287	  );
+   288	  const shareText = buildShareSummary({
+   289	    group: ledger.group,
+   290	    members: ledger.members,
+   291	    expenses: ledger.expenses,
+   292	    balances: ledger.balances,
+   293	    transfers: ledger.transfers,
+   294	  });
+   295	  const myRole = ledger.members.find((member) => member.userId === user.id)?.role;
+   296	  const isOwner = myRole === "owner";
+   297	  const inGroup = new Set([
+   298	    ...ledger.members.map((member) => member.userId),
+   299	    ...ledger.invited.map((member) => member.userId),
+   300	  ]);
+   301	  const inviteCandidates = isOwner
+   302	    ? getConnectedUsers(user.id)
+   303	        .filter((person) => !inGroup.has(person.id))
+   304	        .map((person) => ({
+   305	          id: person.id,
+   306	          name: person.name,
+   307	          username: person.username,
+   308	          avatarColor: person.avatarColor,
+   309	        }))
+   310	    : [];
+   311	  const waitingOnMeCount = ledger.pendingExpenses.filter((expense) =>
+   312	    expense.confirmations.some(
+   313	      (c) => c.userId === user.id && c.status === "pending",
+   314	    ),
+   315	  ).length;
+   316	    const isPoolFocus =
+   317	    ledger.group.kind === "gift" ||
+   318	    (ledger.pools.length > 0 &&
+   319	      ledger.expenses.length === 0 &&
+   320	      ledger.repayments.length === 0);
+   321	
+   322	  const poolsSection = (
+   323	    <section className="card p-5">
+   324	      <div className="flex items-start justify-between gap-3">
+   325	        <div>
+   326	          <h2 className="section-title flex items-center gap-2">
+   327	            <Target className="h-4 w-4 text-green-700" /> Money pools
+   328	          </h2>
+   329	          <p className="mt-0.5 text-xs text-muted">
+   330	            Open contributions, capped at the goal — no cash held here
+   331	          </p>
+   332	        </div>
+   333	        <CreatePoolButton groupId={ledger.group.id} />
+   334	      </div>
+   335	
+   336	      <div className="mt-4 space-y-4">
+   337	        {ledger.pools.map((pool) => {
+   338	          const progress = pct(pool.pledgedCents, pool.goalBndCents);
+   339	          const myContributions = pool.pledges.filter(
+   340	            (pledge) => pledge.userId === user.id,
+   341	          );
+   342	          const myContributedCents = myContributions.reduce(
+   343	            (sum, pledge) => sum + pledge.amountBndCents,
+   344	            0,
+   345	          );
+   346	          return (
+   347	            <div
+   348	              key={pool.id}
+   349	              className="rounded-none border border-line bg-white p-4"
+   350	            >
+   351	              <div className="flex items-start justify-between gap-3">
+   352	                <div>
+   353	                  <p className="text-sm font-bold">{pool.title}</p>
+   354	                  <p className="mt-0.5 text-[11px] text-muted">
+   355	                    by {pool.createdByName}
+   356	                    {pool.deadline ? ` · ${daysUntil(pool.deadline)}` : ""}
+   357	                  </p>
+   358	                </div>
+   359	                <span
+   360	                  className={`pill ${
+   361	                    pool.fulfilled
+   362	                      ? "bg-green-100 text-green-800"
+   363	                      : "bg-neutral-100 text-black/75"
+   364	                  }`}
+   365	                >
+   366	                  {pool.fulfilled ? "Fulfilled" : `${Math.round(progress)}%`}
+   367	                </span>
+   368	              </div>
+   369	
+   370	              <div className="mt-3 h-2.5 overflow-hidden rounded-none bg-neutral-200">
+   371	                <div
+   372	                  className="h-full rounded-none bg-green-600"
+   373	                  style={{ width: `${Math.min(100, progress)}%` }}
+   374	                />
+   375	              </div>
+   376	              <div className="mt-1.5 flex items-center justify-between text-[11px] font-semibold">
+   377	                <span className="tabular-nums text-green-800">
+   378	                  {formatBnd(pool.pledgedCents)} contributed
+   379	                </span>
+   380	                <span className="tabular-nums text-muted">
+   381	                  of {formatBnd(pool.goalBndCents)}
+   382	                </span>
+   383	              </div>
+   384	
+   385	              {!pool.fulfilled && (
+   386	                <p className="mt-1 text-[11px] text-muted">
+   387	                  {formatBnd(pool.remainingCents)} left to reach the cap.
+   388	                </p>
+   389	              )}
+   390	
+   391	              {pool.receivedCents > 0 && (
+   392	                <p className="mt-1 text-[11px] text-muted">
+   393	                  {formatBnd(pool.receivedCents)} already handed over offline
+   394	                </p>
+   395	              )}
+   396	
+   397	              {pool.note && (
+   398	                <p className="mt-2 text-[11px] leading-relaxed text-muted">
+   399	                  {pool.note}
+   400	                </p>
+   401	              )}
+   402	
+   403	              <div className="mt-3 flex items-center justify-between gap-2">
+   404	                <div className="flex items-center gap-1.5">
+   405	                  <AvatarStack
+   406	                    members={Array.from(
+   407	                      new Map(
+   408	                        pool.pledges.map((pledge) => [
+   409	                          pledge.userId,
+   410	                          {
+   411	                            userId: pledge.userId,
+   412	                            name: pledge.userName,
+   413	                            avatarColor: pledge.userColor,
+   414	                          },
+   415	                        ]),
+   416	                      ).values(),
+   417	                    )}
+   418	                    max={4}
+   419	                  />
+   420	                  <span className="text-[11px] font-semibold text-muted">
+   421	                    {pool.contributorCount} contributor
+   422	                    {pool.contributorCount === 1 ? "" : "s"}
+   423	                  </span>
+   424	                </div>
+   425	                <PledgeButton
+   426	                  poolId={pool.id}
+   427	                  poolTitle={pool.title}
+   428	                  remainingCents={pool.remainingCents}
+   429	                  fulfilled={pool.fulfilled}
+   430	                  myContributedCents={myContributedCents}
+   431	                />
+   432	              </div>
+   433	
+   434	              {pool.pledges.length > 0 && (
+   435	                <div className="mt-2 space-y-1">
+   436	                  {pool.pledges.slice(0, 4).map((pledge) => (
+   437	                    <p
+   438	                      key={pledge.id}
+   439	                      className="flex items-center justify-between rounded-none bg-white/60 px-2.5 py-1.5 text-[11px]"
+   440	                    >
+   441	                      <span className="font-semibold">
+   442	                        {pledge.userId === user.id ? "You" : pledge.userName}
+   443	                        <span className="ml-1 font-normal text-muted">
+   444	                          {pledge.status === "received"
+   445	                            ? "· handed over"
+   446	                            : "· pledged"}
+   447	                        </span>
+   448	                      </span>
+   449	                      <span className="font-bold tabular-nums text-green-800">
+   450	                        {formatBnd(pledge.amountBndCents)}
+   451	                      </span>
+   452	                    </p>
+   453	                  ))}
+   454	                  {pool.pledges.length > 4 && (
+   455	                    <p className="px-1 text-[10px] text-muted">
+   456	                      +{pool.pledges.length - 4} more contributions
+   457	                    </p>
+   458	                  )}
+   459	                </div>
+   460	              )}
+   461	
+   462	              {myContributedCents > 0 && (
+   463	                <p className="mt-2 rounded-none bg-green-50 px-2.5 py-1.5 text-[11px] font-semibold text-green-800">
+   464	                  You have contributed {formatBnd(myContributedCents)} in total.
+   465	                </p>
+   466	              )}
+   467	            </div>
+   468	          );
+   469	        })}
+   470	        {ledger.pools.length === 0 && (
+   471	          <div className="rounded-none border border-dashed border-line px-4 py-5 text-center">
+   472	            <p className="text-xs text-muted">
+   473	              Pool a gift, a photo book, or a shared deposit without moving
+   474	              money into Vantage.
+   475	            </p>
+   476	          </div>
+   477	        )}
+   478	      </div>
+   479	    </section>
+   480	  );
+   481	
+   482	  const expensesSection = (
+   483	    <section>
+   484	      <div className="mb-3 flex items-end justify-between gap-3">
+   485	        <div>
+   486	          <h2 className="section-title flex items-center gap-2">
+   487	            <Receipt className="h-4 w-4 text-green-700" /> Expenses
+   488	          </h2>
+   489	          <p className="mt-0.5 text-xs text-muted">
+   490	            {ledger.expenses.length} entr
+   491	            {ledger.expenses.length === 1 ? "y" : "ies"}
+   492	            {ledger.expenses.length > 0 ? " · tap to expand" : ""}
+   493	          </p>
+   494	        </div>
+   495	        <AddExpenseButton
+   496	          groupId={ledger.group.id}
+   497	          currentUserId={user.id}
+   498	          requireConfirmation={Boolean(ledger.group.requireConfirmation)}
+   499	          members={ledger.members.map((member) => ({
+   500	            userId: member.userId,
+   501	            name: member.name,
+   502	            username: member.username,
+   503	            avatarColor: member.avatarColor,
+   504	          }))}
+   505	        />
+   506	      </div>
+   507	
+   508	      {ledger.expenses.length > 0 && (
+   509	        <div className="space-y-2.5">
+   510	          {ledger.expenses.map((expense) => (
+   511	            <ExpenseRow
+   512	              key={expense.id}
+   513	              expense={expense}
+   514	              currentUserId={user.id}
+   515	            />
+   516	          ))}
+   517	        </div>
+   518	      )}
+   519	    </section>
+   520	  );
+   521	    return (
+   522	    <div className="space-y-4">
+   523	      <Link
+   524	        href="/groups"
+   525	        className="inline-flex items-center gap-1.5 text-xs font-bold text-muted transition hover:text-green-800"
+   526	      >
+   527	        <ArrowLeft className="h-3.5 w-3.5" /> All groups
+   528	      </Link>
+   529	
+   530	      <header className="card p-5 sm:p-6">
+   531	        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+   532	          <div>
+   533	            <div className="flex flex-wrap items-center gap-2">
+   534	              <h1 className="text-2xl font-semibold">{ledger.group.name}</h1>
+   535	              <span className="pill bg-green-50 text-green-800">
+   536	                {KIND_LABELS[ledger.group.kind]}
+   537	              </span>
+   538	            </div>
+   539	            {ledger.group.description && (
+   540	              <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-muted">
+   541	                {ledger.group.description}
+   542	              </p>
+   543	            )}
+   544	            <div className="mt-2.5 flex flex-wrap items-center gap-2">
+   545	              <AvatarStack members={ledger.members} />
+   546	              <span className="text-xs font-semibold text-muted">
+   547	                {ledger.members.length} members · started{" "}
+   548	                {relativeTime(ledger.group.createdAt)}
+   549	              </span>
+   550	            </div>
+   551	          </div>
+   552	
+   553	          <div className="flex flex-wrap items-center gap-2">
+   554	            {!isPoolFocus && (
+   555	              <AddExpenseButton
+   556	                groupId={ledger.group.id}
+   557	                currentUserId={user.id}
+   558	                requireConfirmation={Boolean(ledger.group.requireConfirmation)}
+   559	                members={ledger.members.map((member) => ({
+   560	                  userId: member.userId,
+   561	                  name: member.name,
+   562	                  username: member.username,
+   563	                  avatarColor: member.avatarColor,
+   564	                }))}
+   565	              />
+   566	            )}
+   567	            <Link
+   568	              href={`/groups/${ledger.group.id}/settle`}
+   569	              className="btn-secondary"
+   570	            >
+   571	              <Handshake className="h-4 w-4" /> Settle up
+   572	            </Link>
+   573	            <ShareWhatsAppButton text={shareText} compact label="Share" />
+   574	          </div>
+   575	        </div>
+   576	      </header>
+   577	
+   578	      {!isPoolFocus && (
+   579	        <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+   580	          <div className="stat">
+   581	            <p className="stat-label">Total logged</p>
+   582	            <p className="stat-value">{formatBnd(ledger.totalCents)}</p>
+   583	          </div>
+   584	          <div className="stat">
+   585	            <p className="stat-label">Your position</p>
+   586	            <p
+   587	              className={`stat-value ${
+   588	                myBalance > 0
+   589	                  ? "text-green-700"
+   590	                  : myBalance < 0
+   591	                    ? "text-red-600"
+   592	                    : ""
+   593	              }`}
+   594	            >
+   595	              {myBalance === 0 ? "Square" : formatPosition(myBalance)}
+   596	            </p>
+   597	          </div>
+   598	          <div className="stat">
+   599	            <p className="stat-label">Settle with</p>
+   600	            <p className="stat-value">{ledger.transfers.length} transfers</p>
+   601	          </div>
+   602	          <div className="stat">
+   603	            <p className="stat-label">Pools</p>
+   604	            <p className="stat-value">{ledger.pools.length}</p>
+   605	          </div>
+   606	        </section>
+   607	      )}
+   608	
+   609	      <div className="grid gap-5 lg:grid-cols-[1.5fr_1fr]">
+   610	        <div className="min-w-0 space-y-5">
+   611	          {isPoolFocus && poolsSection}
+   612	
+   613	          {(ledger.pendingExpenses.length > 0 ||
+   614	            ledger.rejectedExpenses.length > 0) && (
+   615	            <section className="rounded-none border border-neutral-300/60 bg-neutral-100/30 p-4 sm:p-5">
+   616	              <h2 className="section-title flex items-center gap-2">
+   617	                <Clock className="h-4 w-4 text-neutral-500" /> Waiting for
+   618	                confirmation
+   619	              </h2>
+   620	              <p className="mt-1 text-xs text-muted">
+   621	                {waitingOnMeCount > 0
+   622	                  ? `${waitingOnMeCount} need${waitingOnMeCount === 1 ? "s" : ""} your yes. `
+   623	                  : ""}
+   624	                These are not in anyone&apos;s balance until everyone they touch
+   625	                has confirmed.
+   626	              </p>
+   627	              <div className="mt-3 space-y-2.5">
+   628	                {[...ledger.pendingExpenses, ...ledger.rejectedExpenses].map(
+   629	                  (expense) => (
+   630	                    <ExpenseRow
+   631	                      key={expense.id}
+   632	                      expense={expense}
+   633	                      currentUserId={user.id}
+   634	                    />
+   635	                  ),
+   636	                )}
+   637	              </div>
+   638	            </section>
+   639	          )}
+   640	
+   641	          {ledger.transfers.length > 0 || pending.length > 0 ? (
+   642	            <section className="card overflow-hidden">
+   643	              <div className="flex items-center justify-between gap-3 border-b border-line/80 px-5 py-4">
+   644	                <div>
+   645	                  <h2 className="section-title flex items-center gap-2">
+   646	                    <Sparkles className="h-4 w-4 text-green-700" /> Settle up
+   647	                  </h2>
+   648	                  <p className="mt-0.5 text-xs text-muted">
+   649	                    {ledger.transfers.length} direct transfer
+   650	                    {ledger.transfers.length === 1 ? "" : "s"} nets every pair
+   651	                  </p>
+   652	                </div>
+   653	                <Link
+   654	                  href={`/groups/${ledger.group.id}/settle`}
+   655	                  className="btn-ghost text-xs"
+   656	                >
+   657	                  Open <ArrowRight className="h-3.5 w-3.5" />
+   658	                </Link>
+   659	              </div>
+   660	              {ledger.transfers.length > 0 && (
+   661	                <div className="divide-soft">
+   662	                  {ledger.transfers.slice(0, 4).map((transfer) => {
+   663	                    const isMine =
+   664	                      transfer.from === user.id || transfer.to === user.id;
+   665	                    return (
+   666	                      <div
+   667	                        key={`${transfer.from}-${transfer.to}`}
+   668	                        className={`flex items-center gap-3 px-5 py-3 ${isMine ? "bg-green-50/40" : ""}`}
+   669	                      >
+   670	                        <Avatar
+   671	                          name={transfer.fromName}
+   672	                          color={transfer.fromColor}
+   673	                          size="sm"
+   674	                        />
+   675	                        <div className="min-w-0 flex-1">
+   676	                          <p className="truncate text-sm font-semibold">
+   677	                            {transfer.fromName}
+   678	                            <span className="mx-1.5 text-muted">→</span>
+   679	                            {transfer.toName}
+   680	                          </p>
+   681	                          <p className="text-[11px] text-muted">
+   682	                            {transfer.from === user.id
+   683	                              ? "you pay"
+   684	                              : transfer.to === user.id
+   685	                                ? "you receive"
+   686	                                : "between members"}
+   687	                          </p>
+   688	                        </div>
+   689	                        <span className="text-sm font-bold tabular-nums">
+   690	                          {formatBnd(transfer.amountCents)}
+   691	                        </span>
+   692	                        {isMine && (
+   693	                          <Link
+   694	                            href={`/groups/${ledger.group.id}/settle`}
+   695	                            className="btn-ghost hidden text-[11px] sm:inline-flex"
+   696	                          >
+   697	                            {transfer.from === user.id ? "Pay" : "Collect"}
+   698	                          </Link>
+   699	                        )}
+   700	                      </div>
+   701	                    );
+   702	                  })}
+   703	                  {ledger.transfers.length > 4 && (
+   704	                    <p className="px-5 py-3 text-xs font-semibold text-muted">
+   705	                      +{ledger.transfers.length - 4} more on the settle-up page
+   706	                    </p>
+   707	                  )}
+   708	                </div>
+   709	              )}
+   710	
+   711	              {myTransfers.length > 0 && (
+   712	                <div className="border-t border-line/80 bg-white px-5 py-3">
+   713	                  <p className="text-xs font-semibold text-muted">
+   714	                    For you:{" "}
+   715	                    {myTransfers
+   716	                      .map((transfer) =>
+   717	                        transfer.from === user.id
+   718	                          ? `pay ${transfer.toName} ${formatBnd(transfer.amountCents)}`
+   719	                          : `collect ${formatBnd(transfer.amountCents)} from ${transfer.fromName}`,
+   720	                      )
+   721	                      .join(" · ")}
+   722	                  </p>
+   723	                </div>
+   724	              )}
+   725	
+   726	              {pending.length > 0 && (
+   727	                <div className="border-t border-neutral-300/50 bg-neutral-100/50 px-5 py-3">
+   728	                  <p className="text-xs font-semibold text-black/75">
+   729	                    ⏳ {pending.length} payment
+   730	                    {pending.length === 1 ? "" : "s"} awaiting confirmation
+   731	                    {pendingForMe.length > 0 && (
+   732	                      <Link
+   733	                        href={`/groups/${ledger.group.id}/settle`}
+   734	                        className="ml-1 font-bold text-green-800 underline underline-offset-2"
+   735	                      >
+   736	                        Confirm {pendingForMe.length === 1 ? "it" : "them"}
+   737	                      </Link>
+   738	                    )}
+   739	                  </p>
+   740	                </div>
+   741	              )}
+   742	            </section>
+   743	          ) : (
+   744	            <div className="card flex items-center justify-between gap-3 px-4 py-3">
+   745	              <div className="flex items-center gap-2.5">
+   746	                <CheckCircle2 className="h-4 w-4 shrink-0 text-green-700" />
+   747	                <p className="text-xs font-semibold">
+   748	                  Everyone is square · {formatBnd(ledger.totalCents)} logged
+   749	                </p>
+   750	              </div>
+   751	              <Link
+   752	                href={`/groups/${ledger.group.id}/settle`}
+   753	                className="text-xs font-bold text-green-700"
+   754	              >
+   755	                Details
+   756	              </Link>
+   757	            </div>
+   758	      )}
+   759	{!isPoolFocus && expensesSection}
+   760	                    {ledger.repayments.length > 0 ? (
+   761	            <section>
+   762	              <div className="mb-3 flex items-end justify-between gap-3">
+   763	                <div>
+   764	                  <h2 className="section-title flex items-center gap-2">
+   765	                    <Handshake className="h-4 w-4 text-green-700" /> Repayments
+   766	                  </h2>
+   767	                  <p className="mt-0.5 text-xs text-muted">
+   768	                    Open contributions or an equal split, capped at the target
+   769	                  </p>
+   770	                </div>
+   771	                <CreateRepaymentButton
+   772	                  groupId={ledger.group.id}
+   773	                  members={ledger.members.map((member) => ({
+   774	                    userId: member.userId,
+   775	                    name: member.name,
+   776	                    avatarColor: member.avatarColor,
+   777	                  }))}
+   778	                />
+   779	              </div>
+   780	
+   781	              <div className="space-y-2.5">
+   782	                {ledger.repayments.map((repayment) => (
+   783	                  <RepaymentCard
+   784	                    key={repayment.id}
+   785	                    repayment={repayment}
+   786	                    currentUserId={user.id}
+   787	                  />
+   788	                ))}
+   789	              </div>
+   790	            </section>
+   791	          ) : null}
+   792	        </div>
+   793	
+   794	        <div className="min-w-0 space-y-4">
+   795	          {!isPoolFocus && poolsSection}
+   796	
+   797	          {isPoolFocus && <div className="card p-4">{expensesSection}</div>}
+   798	
+   799	          {ledger.repayments.length === 0 && (
+   800	            <div className="card flex items-center justify-between gap-3 p-4">
+   801	              <div>
+   802	                <h2 className="text-sm font-bold">Repayments</h2>
+   803	                <p className="text-[11px] text-muted">
+   804	                  Collect toward a single target
+   805	                </p>
+   806	              </div>
+   807	              <CreateRepaymentButton
+   808	                groupId={ledger.group.id}
+   809	                members={ledger.members.map((member) => ({
+   810	                  userId: member.userId,
+   811	                  name: member.name,
+   812	                  avatarColor: member.avatarColor,
+   813	                }))}
+   814	              />
+   815	            </div>
+   816	          )}
+   817	
+   818	          {ledger.recurringBills.length > 0 ? (
+   819	            <section className="card p-5">
+   820	              <div className="flex flex-wrap items-start justify-between gap-3">
+   821	                <div>
+   822	                  <h2 className="section-title flex items-center gap-2">
+   823	                    <CalendarClock className="h-4 w-4 text-green-700" /> Monthly
+   824	                    bills
+   825	                  </h2>
+   826	                  <p className="mt-0.5 text-xs text-muted">
+   827	                    Auto-posted from database dates
+   828	                  </p>
+   829	                </div>
+   830	                <CreateRecurringBillButton
+   831	                  groupId={ledger.group.id}
+   832	                  currentUserId={user.id}
+   833	                  members={ledger.members.map((member) => ({
+   834	                    userId: member.userId,
+   835	                    name: member.name,
+   836	                    avatarColor: member.avatarColor,
+   837	                  }))}
+   838	                />
+   839	              </div>
+   840	
+   841	              <div className="mt-4 space-y-2">
+   842	                {ledger.recurringBills.map((bill) => (
+   843	                  <div
+   844	                    key={bill.id}
+   845	                    className="flex items-center gap-2 rounded-none border border-line bg-white p-2.5"
+   846	                  >
+   847	                    <div className="min-w-0 flex-1">
+   848	                      <p className="truncate text-xs font-bold">
+   849	                        {bill.title}
+   850	                        {!bill.active && (
+   851	                          <span className="ml-1.5 pill bg-white text-muted">
+   852	                            Paused
+   853	                          </span>
+   854	                        )}
+   855	                      </p>
+   856	                      <p className="mt-0.5 text-[11px] text-muted">
+   857	                        {formatBnd(bill.amountBndCents)} · day {bill.dayOfMonth}{" "}
+   858	                        ·{" "}
+   859	                        {bill.active
+   860	                          ? `next ${formatDate(bill.nextRunAt)}`
+   861	                          : "not posting"}
+   862	                      </p>
+   863	                    </div>
+   864	                    <RecurringBillToggle
+   865	                      billId={bill.id}
+   866	                      active={bill.active === 1}
+   867	                      canManage={bill.createdBy === user.id}
+   868	                    />
+   869	                  </div>
+   870	                ))}
+   871	              </div>
+   872	            </section>
+   873	          ) : (
+   874	            <div className="card flex items-center justify-between gap-3 p-4">
+   875	              <div>
+   876	                <h2 className="text-sm font-bold">Monthly bills</h2>
+   877	                <p className="text-[11px] text-muted">
+   878	                  Auto-post recurring bills
+   879	                </p>
+   880	              </div>
+   881	              <CreateRecurringBillButton
+   882	                groupId={ledger.group.id}
+   883	                currentUserId={user.id}
+   884	                members={ledger.members.map((member) => ({
+   885	                  userId: member.userId,
+   886	                  name: member.name,
+   887	                  avatarColor: member.avatarColor,
+   888	                }))}
+   889	              />
+   890	            </div>
+   891	          )}
+   892	
+   893	          {ledger.settlements.length > 0 && (
+   894	            <section className="card p-5">
+   895	              <h2 className="section-title flex items-center gap-2">
+   896	                <CalendarDays className="h-4 w-4 text-green-700" /> Recent
+   897	                payments
+   898	              </h2>
+   899	              <div className="mt-3">
+   900	                {ledger.settlements.slice(0, 5).map((settlement) => (
+   901	                  <div
+   902	                    key={settlement.id}
+   903	                    className="flex items-center gap-2.5 border-b border-line/70 py-2.5 last:border-0"
+   904	                  >
+   905	                    <div className="min-w-0 flex-1">
+   906	                      <p className="truncate text-xs font-semibold">
+   907	                        {settlement.fromName} → {settlement.toName}
+   908	                      </p>
+   909	                      <p className="text-[11px] text-muted">
+   910	                        {formatDate(settlement.createdAt)} ·{" "}
+   911	                        {RAIL_LABELS[settlement.rail]}
+   912	                      </p>
+   913	                    </div>
+   914	                    <div className="text-right">
+   915	                      <p className="text-xs font-bold tabular-nums">
+   916	                        {formatBnd(settlement.amountBndCents)}
+   917	                      </p>
+   918	                      <p
+   919	                        className={`text-[10px] font-bold ${
+   920	                          settlement.status === "completed"
+   921	                            ? "text-green-700"
+   922	                            : settlement.status === "pending"
+   923	                              ? "text-neutral-500"
+   924	                              : "text-red-600"
+   925	                        }`}
+   926	                      >
+   927	                        {settlement.status}
+   928	                      </p>
+   929	                    </div>
+   930	                  </div>
+   931	                ))}
+   932	              </div>
+   933	            </section>
+   934	          )}
+   935	
+   936	          <details className="card p-4">
+   937	            <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-bold [&::-webkit-details-marker]:hidden">
+   938	              <span className="flex items-center gap-2">
+   939	                <UsersRound className="h-4 w-4 text-green-700" /> Members &
+   940	                settings ({ledger.members.length})
+   941	              </span>
+   942	              <ChevronDown className="h-4 w-4 text-muted" />
+   943	            </summary>
+   944	
+   945	            <div className="mt-4 space-y-4">
+   946	              <div>
+   947	                <div className="flex items-center justify-between">
+   948	                  <p className="stat-label">Members</p>
+   949	                  {isOwner && (
+   950	                    <InviteMembersButton
+   951	                      groupId={ledger.group.id}
+   952	                      candidates={inviteCandidates}
+   953	                    />
+   954	                  )}
+   955	                </div>
+   956	                <div className="mt-2 divide-soft">
+   957	                  {ledger.members.map((member) => {
+   958	                    const balance =
+   959	                      ledger.balances.find(
+   960	                        (entry) => entry.userId === member.userId,
+   961	                      )?.amountCents ?? 0;
+   962	                    return (
+   963	                      <div
+   964	                        key={member.userId}
+   965	                        className="flex items-center gap-2.5 py-2.5"
+   966	                      >
+   967	                        <Avatar
+   968	                          name={member.name}
+   969	                          color={member.avatarColor}
+   970	                          size="sm"
+   971	                        />
+   972	                        <div className="min-w-0 flex-1">
+   973	                          <p className="truncate text-sm font-semibold">
+   974	                            {member.name}
+   975	                            {member.userId === user.id && (
+   976	                              <span className="ml-1 text-xs font-normal text-muted">
+   977	                                you
+   978	                              </span>
+   979	                            )}
+   980	                          </p>
+   981	                          <p className="truncate text-[11px] text-muted">
+   982	                            @{member.username}
+   983	                            {member.role === "owner" ? " · owner" : ""}
+   984	                          </p>
+   985	                        </div>
+   986	                        <span
+   987	                          className={`text-xs font-bold tabular-nums ${
+   988	                            balance > 0
+   989	                              ? "text-green-700"
+   990	                              : balance < 0
+   991	                                ? "text-red-600"
+   992	                                : "text-muted"
+   993	                          }`}
+   994	                        >
+   995	                          {balance === 0 ? "square" : formatPosition(balance)}
+   996	                        </span>
+   997	                      </div>
+   998	                    );
+   999	                  })}
+  1000	                </div>
+  1001	                {ledger.invited.length > 0 && (
+  1002	                  <div className="mt-3 border-t border-line/80 pt-3">
+  1003	            
+  1004	
+  1005	AI Mode
+  1006	All
+  1007	Images
+  1008	Videos
+  1009	News
+  1010	Maps
+  1011	Shopping
+  1012	Books
+  1013	Flights
+  1014	Finance
+  1015	The group page can be significantly shortened by hiding unused features based on the group type, consolidating duplicate status indicators, and moving settings to a secondary tab.
+  1016	Since this group is tagged as a Gift pool ("Kak Siti's Gift"), displaying every bill-splitting module creates heavy vertical scroll fatigue. Here is how to streamline the layout:
+  1017	1. Tailor Sections by Group Type
+  1018	Hide irrelevant modules: A "Gift" group does not need Repayments, Monthly bills, or standard Expenses front and center. Move these behind an "Add other..." menu or hide them unless toggled on in group settings.
+  1019	Lead with the active module: Because there is an active Money Pool, place the Money pools card directly under the header summary instead of burying it halfway down the scroll.
+  1020	2. Remove Redundant Status Cards
+  1021	Merge "Settle up" sections: Currently, "Settle up" appears three separate times—as a top button, a full card saying "No one owes anyone", and a "Recent payments" card with a "Settle-up & payment routing" link at the bottom. Combine these into one compact banner that only expands when balances aren't square.
+  1022	Eliminate duplicate Pool summaries: The Pool progress card near the bottom repeats the exact "BND 55.00 to go" info already shown inside the Money pools card. Remove the extra progress card.
+  1023	Trim the 2x2 KPI grid: When Total logged is BND 0.00 and Settle with is 0 transfers, replace the 4-box grid with a single slim status bar (e.g., Position: Square • 1 Active Pool).
+  1024	3. Move Admin & Member Lists to Tabs
+  1025	Relocate Members and Confirmation: Move the Members list and the Confirmation toggle into a dedicated Settings or Members sub-tab (or a gear icon in the group header). Users rarely need to view member handles or change group rules on every visit.
+  1026	Suggested Streamlined Order
+  1027	Header: Group name, tag, member avatars, and quick action buttons (+ Contribute, Share, Settings ⚙️).
+  1028	Primary Card: Money Pools (active goal, progress bar, and contributor list).
+  1029	Secondary Accordion: Expenses & Balances (collapsed into a single slim row reading "Everyone is square • + Add expense").
+  1030	AI responses may include mistakes. Learn more
+  1031	
+  1032	
+  1033	
+  1034	
+  1035	The live link is behind a Vercel authentication wall, so I cannot inspect the deployed page or its underlying code directly. However, based on the screenshots from your previous message and the GitHub repository (fushbirger/Vantage-Brunei) shown in your sixth screenshot, here is how you can implement the shortened layout in your Next.js codebase:
+  1036	1. Conditionally Render by Group Type
+  1037	Check your group object's category/tag (e.g., group.type === 'gift') to prioritize relevant components and hide unused ones by default:
+  1038	Show first: Render the <MoneyPools /> component right below the header when group.type === 'gift' or when pools.length > 0 and expenses.length === 0.
+  1039	Hide empty modules: Wrap <Repayments />, <MonthlyBills />, and <Expenses /> in a collapsible <details> block or a "Show more tools" toggle when they have 0 entries.
+  1040	2. Remove Duplicate Components
+  1041	In your groups/[id]/page.tsx (or equivalent route file):
+  1042	Delete the standalone Pool progress card near the bottom, as <MoneyPools /> already renders the progress bar, target (BND 200.00), and remaining amount (BND 55.00).
+  1043	Consolidate the Settle-Up UI: Keep the top Settle up button, and only render the full Settle up and Recent payments cards when transfers.length > 0 or payments.length > 0.
+  1044	3. Move Settings & Members into a Drawer or Tab
+  1045	Move <MembersList /> and the <ConfirmationToggle /> out of the main scroll flow and into a modal/drawer triggered by a Settings (⚙️) or Members (4) button in the top group card.
+  1046	If you paste the code for your group page component (e.g., page.tsx), I can rewrite it directly to implement this cleaner layout.
+  1047	AI responses may include mistakes. Learn more
+  1048	
+  1049	
+  1050	
+  1051	
+  1052	I can see your repository structure (src/app/(app)/groups/) and data model (groups.kind), though individual sub-files in GitHub aren't indexed for direct browsing.
+  1053	Based on your exact project architecture from the README.md, you already have a kind field on your groups table (trip, dinner, gift, home, other). You can use group.kind inside src/app/(app)/groups/[id]/page.tsx to drastically cut down the page length without losing any functionality:
+  1054	
+  1055	1. Reorder & Filter Sections by group.kind
+  1056	In your group dashboard server component (src/app/(app)/groups/[id]/page.tsx):
+  1057	When group.kind === 'gift' (or whenever pools.length > 0 && expenses.length === 0):
+  1058	Render <PoolsSection /> first, directly under the top header card.
+  1059	Hide <RepaymentsSection /> and <RecurringBillsSection /> unless they already have active rows (repayments.length > 0 or recurringBills.length > 0).
+  1060	Collapse <ExpensesSection /> into a single-line summary bar (No expenses yet • + Add expense) instead of rendering the full empty-state box.
+  1061	2. Cut Duplicate UI Elements on the Dashboard
+  1062	Delete the bottom Pool progress card: Your <PoolsSection /> already renders the progress bar, BND 145.00 contributed of BND 200.00, and BND 55.00 left to reach the cap. Removing the duplicate Pool progress card near the bottom saves ~150px of vertical height immediately.
+  1063	Condense the 4-box KPI grid (Total logged, Your position, Settle with, Pools): When totalLogged === 0 && transfers.length === 0, replace the 2×2 grid with a single slim status pill row (e.g., Square • 1 active pool), or omit it entirely since the active pool card below already shows the total contributed.
+  1064	Auto-collapse Settle up and Recent payments: Only render the full Settle up card when transfers.length > 0, and only render Recent payments when settlements.length > 0.
+  1065	3. Move Members and Confirmation into a Tab or Drawer
+  1066	Instead of stacking Members and the requireConfirmation owner switch at the bottom of the scroll:
+  1067	Add a lightweight two-tab switcher at the top of the group dashboard (Overview | Members & Rules (4)), or open them in a client modal/drawer when tapping the 4 members badge in the header.
+  1068	Because src/app/(app)/groups/[id]/page.tsx is a Next.js Server Component, you can even use URL search params (?tab=overview vs ?tab=members) so tab switching works cleanly without converting the whole page into a client component.
+  1069	
+  1070	If you paste the contents of src/app/(app)/groups/[id]/page.tsx, I can give you the exact refactored code ready to drop in.
+  1071	AI responses may include mistakes. Learn more
+  1072	
+  1073	
+  1074	
+  1075	
+  1076	Yes, you can make the sub-files readable by opening the raw GitHub URLs directly in your browser (or pasting the code/raw links here).
+  1077	Because GitHub repositories load file trees dynamically via JavaScript, automated web viewers only capture the main repository landing page (README.md) rather than clicking through folders.
+  1078	Here are the easiest ways to give me access to the specific files:
+  1079	Share https://githubusercontent.com links: Open the file you want me to read on GitHub, tap the Raw button, and paste that direct URL here (for example: https://githubusercontent.com).
+  1080	Paste the file contents directly: Copy the code from src/app/(app)/groups/[id]/page.tsx (or any component in src/components/) and paste it into the chat.
+  1081	Which specific file or component (such as groups/[id]/page.tsx) would you like to inspect or shorten first?
+  1082	AI responses may include mistakes. Learn more
+  1083	
+  1084	
+  1085	
+  1086	
+  1087	Tap the src folder in the file list (the fourth item down, right below legacy-prototype), or tap the Go to file button near the top right.
+  1088	From your current GitHub screen, follow this exact path to open the group dashboard file:
+  1089	Tap src (next to the blue folder icon).
+  1090	Tap app.
+  1091	Tap (app).
+  1092	Tap groups.
+  1093	Tap [id] (or whichever group folder is inside groups).
+  1094	Tap page.tsx.
+  1095	Once the code loads, tap the Raw button at the top right of the file viewer and copy the URL from your browser's address bar.
+  1096	(Shortcut: Tapping Go to file near the green <> Code button lets you type groups to jump straight to page.tsx without clicking through every folder.)
+  1097	Once you open page.tsx and tap Raw, paste the link here so I can read it and shorten the layout for you.
+  1098	AI responses may include mistakes. Learn more
+  1099	
+  1100	
+  1101	
+  1102	
+  1103	Note: The file you shared is the SettlePage (src/app/(app)/groups/[id]/settle/page.tsx) rather than the main group dashboard (src/app/(app)/groups/[id]/page.tsx) shown in your initial screenshots. However, SettlePage also has significant vertical bloat—especially when everyone is square or has few transfers—that can be trimmed right away.
+  1104	Key Cuts to Shorten SettlePage
+  1105	Hide <DebtWebGraph /> when there are no active transfers: Rendering a visual debt graph when ledger.transfers.length === 0 takes up prime screen space to display an empty state. Only render it when ledger.transfers.length > 0.
+  1106	Collapse empty Payment history and Payment details:
+  1107	Only show Payment history when history.length > 0 (or wrap it in a <details> block).
+  1108	Since SettleDebtCard already displays the creditor's payment details (QR/proxy/Pocket link) on each active transfer, wrap the full member Payment details list in a <details> accordion so it doesn't push Net positions off-screen.
+  1109	Remove the redundant Last activity card at the bottom: There is already a ← {ledger.group.name} back link at the very top of the page, making the bottom Back to group dashboard card unnecessary.
+  1110	Simplify the 3-column stat bar when pendingClaims.length === 0: Hide the Awaiting counter unless there are actual pending claims (pendingClaims.length > 0), switching to a cleaner 2-column grid (Your position and Group total).
+  1111	Refactored SettlePage (Drop-in Replacement)
+  1112	tsx
+  1113	  return (
+  1114	    <div className="space-y-5">
+  1115	      <Link
+  1116	        href={`/groups/${ledger.group.id}`}
+  1117	        className="inline-flex items-center gap-1.5 text-xs font-bold text-muted transition hover:text-green-800"
+  1118	      >
+  1119	        <ArrowLeft className="h-3.5 w-3.5" /> {ledger.group.name}
+  1120	      </Link>
+  1121	
+  1122	      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+  1123	        <div>
+  1124	          <p className="text-[11px] font-bold text-green-700">
+  1125	            {ledger.group.name}
+  1126	          </p>
+  1127	          <h1 className="mt-1 flex items-center gap-2 text-2xl font-semibold">
+  1128	            <Handshake className="h-7 w-7 text-green-700" /> Settle up
+  1129	          </h1>
+  1130	        </div>
+  1131	        <ShareWhatsAppButton text={shareText} compact label="Share summary" />
+  1132	      </header>
+  1133	
+  1134	      <section
+  1135	        className={`grid gap-2.5 ${
+  1136	          pendingClaims.length > 0 ? "grid-cols-3" : "grid-cols-2"
+  1137	        }`}
+  1138	      >
+  1139	        <div className="stat">
+  1140	          <p className="stat-label">Your position</p>
+  1141	          <p
+  1142	            className={`stat-value ${
+  1143	              myBalance > 0
+  1144	                ? "text-green-700"
+  1145	                : myBalance < 0
+  1146	                  ? "text-red-600"
+  1147	                  : ""
+  1148	            }`}
+  1149	          >
+  1150	            {myBalance === 0 ? "Square" : formatPosition(myBalance)}
+  1151	          </p>
+  1152	        </div>
+  1153	        <div className="stat">
+  1154	          <p className="stat-label">Group total</p>
+  1155	          <p className="stat-value">{formatBnd(outstanding)}</p>
+  1156	        </div>
+  1157	        {pendingClaims.length > 0 && (
+  1158	          <div className="stat">
+  1159	            <p className="stat-label">Awaiting</p>
+  1160	            <p className="stat-value">{pendingClaims.length}</p>
+  1161	          </div>
+  1162	        )}
+  1163	      </section>
+  1164	
+  1165	      {ledger.transfers.length > 0 && (
+  1166	        <DebtWebGraph
+  1167	          groupId={ledger.group.id}
+  1168	          groupName={ledger.group.name}
+  1169	          currentUserId={user.id}
+  1170	          members={ledger.members.map((m) => ({
+  1171	            userId: m.userId,
+  1172	            name: m.name,
+  1173	            username: m.username,
+  1174	            avatarColor: m.avatarColor,
+  1175	            phone: m.phone,
+  1176	          }))}
+  1177	          transfers={ledger.transfers.map((t) => ({
+  1178	            from: t.from,
+  1179	            to: t.to,
+  1180	            amountCents: t.amountCents,
+  1181	            fromName: t.fromName,
+  1182	            toName: t.toName,
+  1183	          }))}
+  1184	          expenses={ledger.expenses.map((e) => ({
+  1185	            id: e.id,
+  1186	            title: e.title,
+  1187	            payerId: e.payerId,
+  1188	            amountBndCents: e.amountBndCents,
+  1189	            splits: e.splits.map((s) => ({
+  1190	              userId: s.userId,
+  1191	              amountBndCents: s.amountBndCents,
+  1192	            })),
+  1193	          }))}
+  1194	          profiles={profilesRecord}
+  1195	        />
+  1196	      )}
+  1197	
+  1198	      <div className="grid gap-5 lg:grid-cols-[1.45fr_1fr]">
+  1199	        <div className="min-w-0 space-y-5">
+  1200	          {pendingClaims.length > 0 && (
+  1201	            <section>
+  1202	              <h2 className="section-title mb-2.5 flex items-center gap-2">
+  1203	                <Clock3 className="h-4 w-4 text-neutral-500" /> Awaiting
+  1204	                confirmation
+  1205	              </h2>
+  1206	              <div className="space-y-2.5">
+  1207	                {pendingClaims.map((settlement) => (
+  1208	                  <SettlementClaimCard
+  1209	                    key={settlement.id}
+  1210	                    settlement={settlement}
+  1211	                    currentUserId={user.id}
+  1212	                  />
+  1213	                ))}
+  1214	              </div>
+  1215	            </section>
+  1216	          )}
+  1217	
+  1218	          <section>
+  1219	            <div className="mb-3 flex items-center justify-between gap-3">
+  1220	              <h2 className="section-title flex items-center gap-2">
+  1221	                <Scale className="h-4 w-4 text-green-700" /> Your transfers
+  1222	              </h2>
+  1223	              {myTransfers.length > 0 && (
+  1224	                <span className="chip chip-active">
+  1225	                  {myTransfers.length} active
+  1226	                </span>
+  1227	              )}
+  1228	            </div>
+  1229	
+  1230	            <div className="space-y-2.5">
+  1231	              {myTransfers.map(renderTransferCard)}
+  1232	
+  1233	              {myTransfers.length === 0 && (
+  1234	                <div className="card flex items-center gap-3 px-4 py-4">
+  1235	                  <CheckCircle2 className="h-5 w-5 shrink-0 text-green-700" />
+  1236	                  <p className="text-sm font-semibold">You are square</p>
+  1237	                </div>
+  1238	              )}
+  1239	            </div>
+  1240	
+  1241	            {otherTransfers.length > 0 && (
+  1242	              <details className="mt-4 border border-line bg-white p-3.5">
+  1243	                <summary className="cursor-pointer text-xs font-bold text-muted">
+  1244	                  Show other group transfers ({otherTransfers.length})
+  1245	                </summary>
+  1246	                <div className="mt-3 space-y-2.5">
+  1247	                  {otherTransfers.map(renderTransferCard)}
+  1248	                </div>
+  1249	              </details>
+  1250	            )}
+  1251	          </section>
+  1252	
+  1253	          {history.length > 0 && (
+  1254	            <section className="card p-5">
+  1255	              <h2 className="section-title flex items-center gap-2">
+  1256	                <CircleDollarSign className="h-4 w-4 text-green-700" /> Payment
+  1257	                history
+  1258	              </h2>
+  1259	              <div className="mt-3 divide-soft">
+  1260	                {history.map((settlement) => (
+  1261	                  <div key={settlement.id} className="py-3">
+  1262	                    <div className="flex items-center gap-2.5">
+  1263	                      <Avatar
+  1264	                        name={settlement.fromName}
+  1265	                        color={settlement.fromColor}
+  1266	                        size="xs"
+  1267	                      />
+  1268	                      <p className="min-w-0 flex-1 truncate text-xs font-semibold">
+  1269	                        {settlement.fromName} → {settlement.toName}
+  1270	                      </p>
+  1271	                      <span className="text-xs font-bold tabular-nums">
+  1272	                        {formatBnd(settlement.amountBndCents)}
+  1273	                      </span>
+  1274	                      <span
+  1275	                        className={`pill ${
+  1276	                          settlement.status === "completed"
+  1277	                            ? "bg-green-100 text-green-800"
+  1278	                            : "bg-red-50 text-red-600"
+  1279	                        }`}
+  1280	                      >
+  1281	                        {settlement.status === "completed"
+  1282	                          ? "Completed"
+  1283	                          : "Rejected"}
+  1284	                      </span>
+  1285	                    </div>
+  1286	                    <p className="mt-1 pl-9 text-[11px] text-muted">
+  1287	                      {formatDateTime(settlement.createdAt)} ·{" "}
+  1288	                      {RAIL_LABELS[settlement.rail]}
+  1289	                      {settlement.note ? ` · “${settlement.note}”` : ""}
+  1290	                    </p>
+  1291	                    {settlement.proofData && (
+  1292	                      <a
+  1293	                        href={settlement.proofData}
+  1294	                        target="_blank"
+  1295	                        rel="noreferrer"
+  1296	                        className="ml-9 text-[11px] font-bold text-green-700"
+  1297	                      >
+  1298	                        View proof
+  1299	                      </a>
+  1300	                    )}
+  1301	                  </div>
+  1302	                ))}
+  1303	              </div>
+  1304	            </section>
+  1305	          )}
+  1306	        </div>
+  1307	
+  1308	        <div className="min-w-0 space-y-5">
+  1309	          <section className="card p-5">
+  1310	            <h2 className="section-title">Net positions</h2>
+  1311	            <div className="mt-3 divide-soft">
+  1312	              {ledger.balances.map((balance) => (
+  1313	                <div
+  1314	                  key={balance.userId}
+  1315	                  className="flex items-center gap-2.5 py-2.5"
+  1316	                >
+  1317	                  <Avatar
+  1318	                    name={balance.name}
+  1319	                    color={balance.avatarColor}
+  1320	                    size="xs"
+  1321	                  />
+  1322	                  <span className="min-w-0 flex-1 truncate text-xs font-semibold">
+  1323	                    {balance.name}
+  1324	                  </span>
+  1325	                  <span
+  1326	                    className={`text-xs font-bold tabular-nums ${
+  1327	                      balance.amountCents > 0
+  1328	                        ? "text-green-700"
+  1329	                        : balance.amountCents < 0
+  1330	                          ? "text-red-600"
+  1331	                          : "text-muted"
+  1332	                    }`}
+  1333	                  >
+  1334	                    {balance.amountCents === 0
+  1335	                      ? "square"
+  1336	                      : formatPosition(balance.amountCents)}
+  1337	                  </span>
+  1338	                </div>
+  1339	              ))}
+  1340	            </div>
+  1341	          </section>
+  1342	
+  1343	          <details className="card p-4">
+  1344	            <summary className="flex cursor-pointer items-center justify-between text-xs font-bold">
+  1345	              <span className="flex items-center gap-2">
+  1346	                <Smartphone className="h-4 w-4 text-green-700" /> Member payment
+  1347	                rails ({ledger.members.length})
+  1348	              </span>
+  1349	              <Link
+  1350	                href="/account"
+  1351	                className="text-[11px] font-bold text-green-700"
+  1352	              >
+  1353	                Edit mine
+  1354	              </Link>
+  1355	            </summary>
+  1356	            <div className="mt-3 space-y-2">
+  1357	              {ledger.members.map((member) => {
+  1358	                const profile = profileMap.get(member.userId);
+  1359	                return (
+  1360	                  <div
+  1361	                    key={member.userId}
+  1362	                    className="flex items-center gap-2.5 border border-line bg-white p-2.5"
+  1363	                  >
+  1364	                    <Avatar
+  1365	                      name={member.name}
+  1366	                      color={member.avatarColor}
+  1367	                      size="sm"
+  1368	                    />
+  1369	                    <div className="min-w-0 flex-1">
+  1370	                      <p className="truncate text-xs font-bold">{member.name}</p>
+  1371	                      <p className="truncate text-[11px] text-muted">
+  1372	                        {profile
+  1373	                          ? RAIL_LABELS[profile.preferredRail]
+  1374	                          : "No rail saved"}
+  1375	                        {profile?.tarusProxy
+  1376	                          ? ` · ${profile.tarusProxy}`
+  1377	                          : ""}
+  1378	                        {profile?.tarusQrData && " · QR available"}
+  1379	                      </p>
+  1380	                    </div>
+  1381	                  </div>
+  1382	                );
+  1383	              })}
+  1384	            </div>
+  1385	          </details>
+  1386	        </div>
+  1387	      </div>
+  1388	    </div>
+  1389	  );
+  1390	}
+=== TYPESCRIPT ERRORS ===
+src/app/(app)/groups/[id]/page.tsx(522,6): error TS17008: JSX element 'div' has no corresponding closing tag.
+src/app/(app)/groups/[id]/page.tsx(609,8): error TS17008: JSX element 'div' has no corresponding closing tag.
+src/app/(app)/groups/[id]/page.tsx(794,10): error TS17008: JSX element 'div' has no corresponding closing tag.
+src/app/(app)/groups/[id]/page.tsx(936,12): error TS17008: JSX element 'details' has no corresponding closing tag.
+src/app/(app)/groups/[id]/page.tsx(945,14): error TS17008: JSX element 'div' has no corresponding closing tag.
+src/app/(app)/groups/[id]/page.tsx(946,16): error TS17008: JSX element 'div' has no corresponding closing tag.
+src/app/(app)/groups/[id]/page.tsx(1002,20): error TS17008: JSX element 'div' has no corresponding closing tag.
+src/app/(app)/groups/[id]/page.tsx(1038,120): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/app/(app)/groups/[id]/page.tsx(1039,95): error TS17008: JSX element 'details' has no corresponding closing tag.
+src/app/(app)/groups/[id]/page.tsx(1043,145): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/app/(app)/groups/[id]/page.tsx(1043,168): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/app/(app)/groups/[id]/page.tsx(1057,54): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/app/(app)/groups/[id]/page.tsx(1059,114): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/app/(app)/groups/[id]/page.tsx(1059,143): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/app/(app)/groups/[id]/page.tsx(1064,104): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/app/(app)/groups/[id]/page.tsx(1064,165): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/app/(app)/groups/[id]/page.tsx(1096,46): error TS17014: JSX fragment has no corresponding closing tag.
+src/app/(app)/groups/[id]/page.tsx(1105,223): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/app/(app)/groups/[id]/page.tsx(1107,47): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/app/(app)/groups/[id]/page.tsx(1107,69): error TS17008: JSX element 'details' has no corresponding closing tag.
+src/app/(app)/groups/[id]/page.tsx(1108,166): error TS17008: JSX element 'details' has no corresponding closing tag.
+src/app/(app)/groups/[id]/page.tsx(1110,152): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+src/app/(app)/groups/[id]/page.tsx(1390,1): error TS1381: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?
+src/app/(app)/groups/[id]/page.tsx(1390,2): error TS1005: '</' expected.
